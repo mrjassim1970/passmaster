@@ -12,6 +12,7 @@ const tabs: [string, Key][] = [
   ["/seats", "seats"],
   ["/gates", "gates"],
   ["/activity", "activity"],
+  ["/reports", "reports"],
 ];
 
 export default async function EventLayout({ children, params }: LayoutProps<"/admin/events/[id]">) {
@@ -28,7 +29,7 @@ export default async function EventLayout({ children, params }: LayoutProps<"/ad
           {ev.venue} · {fmt(ev.starts_at, ev.time_zone, lang)}
         </span>
       </div>
-      <nav className="flex flex-wrap gap-1 border-b border-line">
+      <nav className="flex flex-wrap gap-1 border-b border-line print:hidden">
         {tabs.map(([p, k]) => (
           <Link key={k} href={`/admin/events/${ev.id}${p}`} className="px-3 py-2 text-sm hover:text-brand">
             {t(lang, k)}

@@ -84,3 +84,12 @@ export function QrView({ svg, hint }: { svg: string; hint: string }) {
     </>
   );
 }
+
+/** Opens the browser's print dialog (print or save as PDF). */
+export function PrintButton({ label, className = "btn btn-sm" }: { label: string; className?: string }) {
+  return (
+    <button type="button" className={className} onClick={() => window.print()}>
+      {label}
+    </button>
+  );
+}

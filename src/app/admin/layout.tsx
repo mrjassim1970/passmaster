@@ -10,7 +10,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const lang = await getLang();
   return (
     <div className="flex-1 flex flex-col">
-      <header className="bg-[#16161a] text-white">
+      <header className="bg-[#16161a] text-white print:hidden">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-4">
           <Link href="/" className="font-bold text-lg" aria-label="PassMaster home">
             <Logo lang={lang} tone="light" size={30} />
