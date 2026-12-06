@@ -2,6 +2,7 @@ import { db, must } from "@/lib/supabase";
 import { canEditEvent, getLang, requireEvent } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { ConfirmButton, CopyButton } from "@/components/client";
+import { CategorySelect } from "@/components/category-select";
 import { Field, Flash } from "@/components/server";
 import { hostLinkUrl, type Screening } from "@/lib/tickets";
 import { addHost, newHostLink, updateHost } from "../../../actions";
@@ -39,7 +40,7 @@ export default async function HostsPage({ params, searchParams }: PageProps<"/ad
         <input className="input" name="quota" type="number" min={0} defaultValue={h?.quota ?? 20} />
       </Field>
       <Field label={t(lang, "category")}>
-        <input className="input" name="category" defaultValue={h?.category ?? "Sponsor"} />
+        <CategorySelect eventId={ev.id} value={h?.category ?? "Sponsor"} />
       </Field>
       <Field label={t(lang, "zone")}>
         <input className="input" name="zone" defaultValue={h?.zone ?? ""} />

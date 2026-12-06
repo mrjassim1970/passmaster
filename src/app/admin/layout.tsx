@@ -4,6 +4,7 @@ import { t } from "@/lib/i18n";
 import { LangToggle } from "@/components/server";
 import { signOut } from "@/app/login/actions";
 import { Logo } from "@/components/brand";
+import { canManageVenues } from "@/lib/venues";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const m = await requireMember();
@@ -17,6 +18,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </Link>
           <nav className="flex gap-3 text-sm text-white/80">
             <Link href="/admin">{t(lang, "events")}</Link>
+            {canManageVenues(m) && <Link href="/admin/venues">{t(lang, "venuesNav")}</Link>}
             <Link href="/admin/forms">{t(lang, "regNav")}</Link>
             {m.role === "org_admin" && <Link href="/admin/website">{t(lang, "wsNav")}</Link>}
             {m.role === "org_admin" && <Link href="/admin/team">{t(lang, "team")}</Link>}

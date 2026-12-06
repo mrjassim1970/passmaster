@@ -24,6 +24,20 @@ function done(path: string, msg?: string, isErr = false): never {
 }
 const evPath = (id: string, sub = "") => `/admin/events/${id}${sub}`;
 
+type VenueRow = { id: string; name: string; address: string | null; map_url: string | null };
+type HallRow = { id: string; venue_id: string; name: string; capacity: number | null; seating_mode: "seated" | "free" };
+
+async function pickVenue(orgId: string, id: string) {
+  if (!id) return null;
+  return (await db().from("venues").select("id,name,address,map_url").eq("id", id).eq("org_id", orgId).maybeSingle()).data as VenueRow | null;
+}
+
+async function pickHall(orgId: string, id: string, venueId: string | null) {
+  if (!id || !venueId) return null;
+  return (await db().from("venue_halls").select("id,venue_id,name,capacity,seating_mode").eq("id", id).eq("org_id", orgId).eq("venue_id", venueId).maybeSingle())
+    .data as HallRow | null;
+}
+
 // ---------------- events ----------------
 
 export async function createEvent(fd: FormData) {
@@ -33,6 +47,8 @@ export async function createEvent(fd: FormData) {
   if (!/^[A-Z0-9]{2,5}$/.test(code)) done("/admin", "k:codePrefixHelp", true);
   const tz = "Asia/Kuwait";
   const keys = newEventKeys();
+  const venue = await pickVenue(m.orgId, s(fd, "venue_id"));
+  const hall = await pickHall(m.orgId, s(fd, "hall_id"), venue?.id ?? null);
   const ev = must(
     await db()
       .from("events")
@@ -42,7 +58,10 @@ export async function createEvent(fd: FormData) {
         code,
         name: s(fd, "name"),
         movie_title: opt(fd, "movie_title"),
-        venue: opt(fd, "venue"),
+        venue_id: venue?.id ?? null,
+        venue: venue?.name ?? opt(fd, "venue"),
+        address: venue?.address ?? null,
+        map_url: venue?.map_url ?? null,
         starts_at: localInputToIso(s(fd, "starts_at"), tz),
         time_zone: tz,
         signing_public_key: keys.publicKey,
@@ -54,7 +73,10 @@ export async function createEvent(fd: FormData) {
   await db().from("screenings").insert({
     org_id: m.orgId,
     event_id: ev.id,
-    name: "Hall 1",
+    name: hall?.name ?? "Hall 1",
+    hall_id: hall?.id ?? null,
+    capacity: hall?.capacity ?? null,
+    seating_mode: hall?.seating_mode ?? "seated",
     starts_at: localInputToIso(s(fd, "starts_at"), tz),
   });
   await audit(m.orgId, m.email, "event.create", { eventId: ev.id, entity: "event", entityId: ev.id });
@@ -63,12 +85,16 @@ export async function createEvent(fd: FormData) {
 
 export async function updateEvent(fd: FormData) {
   const { m, ev } = await requireEvent(s(fd, "event_id"), true);
+  const venue = fd.has("venue_id") ? await pickVenue(m.orgId, s(fd, "venue_id")) : undefined;
+  const switched = !!venue && venue.id !== ev.venue_id;
   const patch = {
     name: s(fd, "name") || ev.name,
     movie_title: opt(fd, "movie_title"),
-    venue: opt(fd, "venue"),
-    address: opt(fd, "address"),
-    map_url: opt(fd, "map_url"),
+    // picking a cinema fills its name, address and map; the address and map can still be changed for this event
+    ...(venue !== undefined && { venue_id: venue?.id ?? null }),
+    venue: venue?.name ?? opt(fd, "venue") ?? (venue === null ? null : ev.venue),
+    address: switched ? venue!.address : (opt(fd, "address") ?? venue?.address ?? null),
+    map_url: switched ? venue!.map_url : (opt(fd, "map_url") ?? venue?.map_url ?? null),
     starts_at: localInputToIso(s(fd, "starts_at"), ev.time_zone),
     notes: opt(fd, "notes"),
     notes_ar: opt(fd, "notes_ar"),
@@ -94,8 +120,10 @@ export async function setEventStatus(fd: FormData) {
 
 export async function saveScreening(fd: FormData) {
   const { m, ev } = await requireEvent(s(fd, "event_id"), true);
+  const hall = await pickHall(m.orgId, s(fd, "hall_id"), ev.venue_id);
   const row = {
-    name: s(fd, "name") || "Hall",
+    name: hall?.name ?? (s(fd, "name") || "Hall"),
+    hall_id: hall?.id ?? null,
     starts_at: localInputToIso(s(fd, "starts_at"), ev.time_zone),
     doors_open: localInputToIso(s(fd, "doors_open"), ev.time_zone),
     doors_close: localInputToIso(s(fd, "doors_close"), ev.time_zone),
@@ -103,7 +131,7 @@ export async function saveScreening(fd: FormData) {
     row_priority: opt(fd, "row_priority"),
     capacity: (() => {
       const n = int(fd, "capacity", 0);
-      return n >= 1 && n <= 10000 ? n : null;
+      return n >= 1 && n <= 10000 ? n : (hall?.capacity ?? null);
     })(),
   };
   const id = s(fd, "screening_id");
@@ -498,8 +526,9 @@ export async function newHostLink(fd: FormData) {
 
 export async function addGate(fd: FormData) {
   const { m, ev } = await requireEvent(s(fd, "event_id"), true);
-  const name = s(fd, "name") || "Main door";
-  must(await db().from("gates").insert({ org_id: ev.org_id, event_id: ev.id, name }));
+  const hall = await pickHall(m.orgId, s(fd, "hall_id"), ev.venue_id);
+  const name = s(fd, "name") || hall?.name || s(fd, "preset") || "Main entrance";
+  must(await db().from("gates").insert({ org_id: ev.org_id, event_id: ev.id, name, hall_id: hall?.id ?? null }));
   await audit(m.orgId, m.email, "gate.create", { eventId: ev.id, entity: "gate", details: { name } });
   done(evPath(ev.id, "/gates"), "k:saved");
 }

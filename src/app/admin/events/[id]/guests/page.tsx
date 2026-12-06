@@ -3,6 +3,7 @@ import { db, must } from "@/lib/supabase";
 import { canEditEvent, getLang, requireEvent } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { CopyButton } from "@/components/client";
+import { CategorySelect } from "@/components/category-select";
 import { Field, Flash } from "@/components/server";
 import { guestLinkUrl, type Guest, type Screening, type Ticket } from "@/lib/tickets";
 import { addGuest, allocate, importGuests, issueAllTickets } from "../../../actions";
@@ -144,7 +145,7 @@ export default async function GuestsPage({ params, searchParams }: PageProps<"/a
               <input className="input" name="quantity" type="number" min={1} max={50} defaultValue={1} />
             </Field>
             <Field label={t(lang, "category")} help={t(lang, "categoryHelp")}>
-              <input className="input" name="category" defaultValue="General" list="cats" />
+              <CategorySelect eventId={ev.id} />
             </Field>
             <Field label={t(lang, "zone")} help={t(lang, "zoneHelp")}>
               <input className="input" name="zone" />

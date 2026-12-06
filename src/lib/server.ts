@@ -44,7 +44,7 @@ export const canEditEvent = (m: Member, eventId: string) => m.role !== "viewer" 
 
 export type EventRow = {
   id: string; org_id: string; short_id: number; code: string; name: string; movie_title: string | null;
-  venue: string | null; address: string | null; map_url: string | null; starts_at: string | null; time_zone: string;
+  venue: string | null; venue_id: string | null; address: string | null; map_url: string | null; starts_at: string | null; time_zone: string;
   status: "active" | "closed"; notes: string | null; notes_ar: string | null; hosts_can_edit: boolean;
   signing_public_key: string; signing_private_key_enc: string; created_at: string;
 };

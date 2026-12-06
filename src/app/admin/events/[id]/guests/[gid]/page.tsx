@@ -5,6 +5,7 @@ import { canEditEvent, getLang, requireEvent } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { fmt } from "@/lib/time";
 import { ConfirmButton, CopyButton } from "@/components/client";
+import { CategorySelect } from "@/components/category-select";
 import { Field, Flash, StatusPill } from "@/components/server";
 import { guestLinkUrl, type Guest, type Screening, type Ticket } from "@/lib/tickets";
 import {
@@ -158,7 +159,7 @@ export default async function GuestPage({ params, searchParams }: PageProps<"/ad
           <input className="input" name="company" defaultValue={g.company ?? ""} />
         </Field>
         <Field label={t(lang, "category")}>
-          <input className="input" name="category" defaultValue={g.category} />
+          <CategorySelect eventId={ev.id} value={g.category} />
         </Field>
         <Field label={t(lang, "zone")}>
           <input className="input" name="zone" defaultValue={g.zone ?? ""} />

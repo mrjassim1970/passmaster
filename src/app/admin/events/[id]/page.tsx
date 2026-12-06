@@ -6,6 +6,8 @@ import { ConfirmButton } from "@/components/client";
 import { Field, Flash } from "@/components/server";
 import type { Screening } from "@/lib/tickets";
 import { saveScreening, setEventStatus, updateEvent } from "../../actions";
+import Link from "next/link";
+import { canManageVenues, listHalls, listVenues } from "@/lib/venues";
 
 export default async function EventOverview({ params, searchParams }: PageProps<"/admin/events/[id]">) {
   const { id } = await params;
@@ -15,14 +17,35 @@ export default async function EventOverview({ params, searchParams }: PageProps<
   const edit = canEditEvent(m, ev.id);
   const screenings = must(await db().from("screenings").select("*").eq("event_id", ev.id).order("sort").order("created_at")) as Screening[];
   const tz = ev.time_zone;
+  const [venues, halls] = await Promise.all([listVenues(m.orgId), listHalls(m.orgId, ev.venue_id)]);
+  const manageLink = canManageVenues(m) && (
+    <Link href="/admin/venues" className="text-xs text-brand underline">
+      {t(lang, "manageVenues")}
+    </Link>
+  );
 
   const screeningForm = (sc?: Screening) => (
     <form key={sc?.id ?? "new"} action={saveScreening} className="grid sm:grid-cols-6 gap-2 items-end border-t border-line pt-3">
       <input type="hidden" name="event_id" value={ev.id} />
       {sc && <input type="hidden" name="screening_id" value={sc.id} />}
-      <Field label={t(lang, "screeningName")}>
-        <input className="input" name="name" defaultValue={sc?.name ?? ""} required />
-      </Field>
+      {halls.length ? (
+        <Field label={t(lang, "hall")}>
+          <select className="input" name="hall_id" required defaultValue={sc?.hall_id ?? (sc ? "" : halls[0].id)}>
+            {sc && !sc.hall_id && <option value="">{sc.name}</option>}
+            {halls.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.name}
+                {h.capacity ? ` · ${h.capacity}` : ""}
+              </option>
+            ))}
+          </select>
+          {sc && !sc.hall_id && <input type="hidden" name="name" value={sc.name} />}
+        </Field>
+      ) : (
+        <Field label={t(lang, "screeningName")}>
+          <input className="input" name="name" defaultValue={sc?.name ?? ""} required />
+        </Field>
+      )}
       <Field label={t(lang, "startsAt")}>
         <input className="input ltr" type="datetime-local" name="starts_at" defaultValue={isoToLocalInput(sc?.starts_at, tz)} />
       </Field>
@@ -58,7 +81,11 @@ export default async function EventOverview({ params, searchParams }: PageProps<
     <div className="space-y-6">
       <Flash lang={lang} msg={sp.msg as string} err={sp.err as string} />
       <section className="card space-y-3">
-        <h2 className="font-semibold">{t(lang, "screenings")}</h2>
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h2 className="font-semibold">{t(lang, "screenings")}</h2>
+          {halls.length > 0 && <span className="text-xs text-muted">{t(lang, "hallDefaults")}</span>}
+          {manageLink}
+        </div>
         {screenings.map((sc) => (
           screeningForm(sc)
         ))}
@@ -74,9 +101,24 @@ export default async function EventOverview({ params, searchParams }: PageProps<
         <Field label={t(lang, "movieTitle")}>
           <input className="input" name="movie_title" defaultValue={ev.movie_title ?? ""} />
         </Field>
-        <Field label={t(lang, "venue")}>
-          <input className="input" name="venue" defaultValue={ev.venue ?? ""} />
-        </Field>
+        {venues.length ? (
+          <Field label={t(lang, "cinema")}>
+            <select className="input" name="venue_id" defaultValue={ev.venue_id ?? ""}>
+              <option value="">{ev.venue_id ? "—" : (ev.venue ?? t(lang, "pickVenue"))}</option>
+              {venues.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+            {!ev.venue_id && ev.venue && <input type="hidden" name="venue" value={ev.venue} />}
+            {manageLink}
+          </Field>
+        ) : (
+          <Field label={t(lang, "venue")} help={t(lang, "noVenuesYet")}>
+            <input className="input" name="venue" defaultValue={ev.venue ?? ""} />
+          </Field>
+        )}
         <Field label={t(lang, "address")}>
           <input className="input" name="address" defaultValue={ev.address ?? ""} />
         </Field>

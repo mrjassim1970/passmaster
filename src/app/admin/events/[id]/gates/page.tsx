@@ -7,6 +7,7 @@ import { qrSvg } from "@/lib/tickets";
 import { CopyButton } from "@/components/client";
 import { Field, Flash } from "@/components/server";
 import { addGate, newPin, openScannerHere, revokeDevice } from "../../../actions";
+import { listHalls } from "@/lib/venues";
 
 const isFuture = (iso: string) => Date.parse(iso) > Date.now();
 
@@ -20,6 +21,7 @@ export default async function GatesPage({ params, searchParams }: PageProps<"/ad
   const lang = await getLang();
   const edit = canEditEvent(m, ev.id);
   const gates = must(await db().from("gates").select("id,name,join_code_enc,join_code_expires_at").eq("event_id", ev.id).order("created_at")) as Gate[];
+  const halls = await listHalls(m.orgId, ev.venue_id);
   const devices = must(await db().from("devices").select("*").eq("event_id", ev.id).order("created_at", { ascending: false })) as Device[];
 
   const gateCards = await Promise.all(
@@ -107,10 +109,21 @@ export default async function GatesPage({ params, searchParams }: PageProps<"/ad
         </div>
       ))}
       {edit && (
-        <form action={addGate} className="card flex gap-2 items-end">
+        <form action={addGate} className="card flex flex-wrap gap-2 items-end">
           <input type="hidden" name="event_id" value={ev.id} />
-          <Field label={t(lang, "gateName")}>
-            <input className="input" name="name" placeholder="Main door" required />
+          <Field label={t(lang, "gateFor")}>
+            <select className="input" name="hall_id" defaultValue={halls.find((h) => !gates.some((g) => g.name === h.name))?.id ?? ""}>
+              {halls.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+              <option value="">{t(lang, "mainEntrance")}</option>
+            </select>
+            <input type="hidden" name="preset" value={t(lang, "mainEntrance")} />
+          </Field>
+          <Field label={t(lang, "otherName")}>
+            <input className="input" name="name" placeholder="VIP door" maxLength={60} />
           </Field>
           <button className="btn btn-primary" type="submit">
             {t(lang, "addGate")}

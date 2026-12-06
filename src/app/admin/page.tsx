@@ -7,6 +7,7 @@ import { t } from "@/lib/i18n";
 import { fmt } from "@/lib/time";
 import { Field, Flash } from "@/components/server";
 import { createEvent } from "./actions";
+import { listHalls, listVenues } from "@/lib/venues";
 
 export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const m = await requireMember();
@@ -19,6 +20,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
     ? ((await db().from("event_media").select("event_id,path").eq("kind", "poster").in("event_id", events.map((e) => e.id))).data ?? [])
     : [];
   const posters = new Map((posterRows as { event_id: string; path: string }[]).map((p) => [p.event_id, p.path]));
+  const [venues, halls] = await Promise.all([listVenues(m.orgId), listHalls(m.orgId)]);
   const canCreate = m.role === "org_admin" || (m.role === "event_manager" && m.eventIds === null);
   return (
     <div className="space-y-6">
@@ -57,9 +59,43 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           <Field label={t(lang, "movieTitle")}>
             <input className="input" name="movie_title" />
           </Field>
-          <Field label={t(lang, "venue")}>
-            <input className="input" name="venue" placeholder="Grand Cinemas, Al Hamra Tower" />
-          </Field>
+          {venues.length ? (
+            <>
+              <Field label={t(lang, "cinema")}>
+                <select className="input" name="venue_id" required defaultValue={venues.length === 1 ? venues[0].id : ""}>
+                  <option value="" disabled>
+                    {t(lang, "pickVenue")}
+                  </option>
+                  {venues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t(lang, "hall")}>
+                <select className="input" name="hall_id" defaultValue="">
+                  <option value="">{t(lang, "pickHall")}</option>
+                  {venues.map((v) => (
+                    <optgroup key={v.id} label={v.name}>
+                      {halls
+                        .filter((h) => h.venue_id === v.id)
+                        .map((h) => (
+                          <option key={h.id} value={h.id}>
+                            {h.name}
+                            {h.capacity ? ` · ${h.capacity}` : ""}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </Field>
+            </>
+          ) : (
+            <Field label={t(lang, "cinema")} help={t(lang, "noVenuesYet")}>
+              <input className="input" name="venue" placeholder="Grand Cinemas, Al Hamra Tower" />
+            </Field>
+          )}
           <Field label={t(lang, "startsAt")}>
             <input className="input ltr" name="starts_at" type="datetime-local" />
           </Field>

@@ -19,7 +19,7 @@ export type Ticket = {
 export type Seat = { id: string; screening_id: string; row: string; number: number; label: string; zone: string; status: string };
 export type Screening = {
   id: string; event_id: string; name: string; starts_at: string | null; doors_open: string | null; doors_close: string | null;
-  seating_mode: "seated" | "free"; row_priority: string | null; sort: number; capacity: number | null;
+  seating_mode: "seated" | "free"; row_priority: string | null; sort: number; capacity: number | null; hall_id?: string | null;
 };
 
 export const guestLinkHash = (id: string, v: number) => sha256hex(linkToken("g", id, v));
