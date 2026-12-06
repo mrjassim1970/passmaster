@@ -52,6 +52,7 @@ export default async function BatchesPage({ params, searchParams }: PageProps<"/
           <ol className="space-y-2 text-sm">
             {[
               [kinds.has("poster") || kinds.has("banner"), "tplPoster"],
+              [kinds.has("venue"), "venueLogo"],
               [kinds.has("sponsor"), "tplSponsors"],
             ].map(([ok, k]) => (
               <li key={k as string} className="flex items-center gap-2">

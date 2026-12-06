@@ -9,6 +9,7 @@ import { fmt } from "@/lib/time";
 import { Mark } from "@/components/brand";
 import { AuthLinkForwarder } from "@/components/client";
 import { Countdown } from "@/components/site-client";
+import { VenueBadge } from "@/components/site";
 
 /** Link previews (WhatsApp etc.) show the next premiere's banner, or its poster. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -80,6 +81,7 @@ export default async function Home() {
             ) : (
               <p className="max-w-md text-lg text-white/70">{c.home.noEventSub}</p>
             )}
+            {media.venue && <VenueBadge item={media.venue} label={c.home.hostedAt} name={ev?.venue} size="lg" />}
             {ev?.starts_at && <Countdown iso={ev.starts_at} labels={c.home.countdown} />}
             <div className="flex flex-wrap gap-3 pt-2">
               <Link href="/access#guest" className="btn btn-lg btn-primary">

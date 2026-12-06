@@ -28,7 +28,8 @@ export type TicketForImage = {
 /** Select string that loads everything a ticket image needs. */
 export const TICKET_IMAGE_COLS = "id, token_version, reference, serial, status, seats(row, number, label), screenings(name, starts_at, seating_mode)";
 
-type Assets = { poster: string | null; logo: { src: string; w: number; h: number } | null; sponsors: { src: string; w: number; h: number }[] };
+type Img = { src: string; w: number; h: number };
+type Assets = { poster: string | null; logo: Img | null; venue: Img | null; sponsors: { src: string; w: number; h: number }[] };
 
 // ---- fonts (read once) ----
 let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 600 | 800; style: "normal" }[]> | null = null;
@@ -74,12 +75,13 @@ function loadImage(path: string, mode: "cover" | "logo"): Promise<{ src: string;
 export async function loadTicketAssets(eventId: string): Promise<Assets> {
   const { data } = await db().from("event_media").select("id,kind,path,width,height,caption,sort").eq("event_id", eventId);
   const media = groupMedia((data ?? []) as MediaItem[]);
-  const [poster, logo, ...sponsors] = await Promise.all([
+  const [poster, logo, venue, ...sponsors] = await Promise.all([
     media.poster ? loadImage(media.poster.path, "cover") : media.banner ? loadImage(media.banner.path, "cover") : null,
     media.logo ? loadImage(media.logo.path, "logo") : null,
+    media.venue ? loadImage(media.venue.path, "logo") : null,
     ...media.sponsors.slice(0, 8).map((s) => loadImage(s.path, "logo")),
   ]);
-  return { poster: poster?.src ?? null, logo, sponsors: sponsors.filter((s): s is NonNullable<typeof s> => !!s) };
+  return { poster: poster?.src ?? null, logo, venue, sponsors: sponsors.filter((s): s is NonNullable<typeof s> => !!s) };
 }
 
 const pad3 = (n: number) => String(n).padStart(3, "0");
@@ -99,7 +101,7 @@ function when(iso: string | null, tz: string) {
 /*
  * The fixed ticket template (1080×1920 PNG). Every ticket uses the same spots:
  *   0–860      poster (from the Images tab), with ADMIT ONE and the ticket number on top
- *   750–990    film logo or title, date · time, venue
+ *   700–990    film logo or title, date · time, host cinema logo (or venue name)
  *   1020–1460  QR code
  *   1480–1690  seat (or ticket number for open seating) right under the QR, hall, reference
  *   1710–1920  sponsor logos (from the Images tab)
@@ -140,14 +142,23 @@ export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Asset
         </div>
 
         {/* 2. Film, date and time, venue */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", width: TICKET_W, height: 240, marginTop: -110, paddingLeft: 60, paddingRight: 60 }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", width: TICKET_W, height: 290, marginTop: -160, paddingLeft: 60, paddingRight: 60 }}>
           {assets.logo ? (
             <img src={assets.logo.src} width={fit(assets.logo, 760, 120).w} height={fit(assets.logo, 760, 120).h} />
           ) : (
             <div style={{ display: "flex", fontSize: 56, fontWeight: 800, lineHeight: 1.05, textAlign: "center" }}>{title}</div>
           )}
           <div style={{ display: "flex", marginTop: 16, fontSize: 40, fontWeight: 800, color: GOLD, letterSpacing: 2 }}>{`${date}${time ? `  ·  ${time}` : ""}`}</div>
-          {ev.venue ? <div style={{ display: "flex", marginTop: 6, fontSize: 28, color: "rgba(255,255,255,0.75)" }}>{ev.venue}</div> : null}
+          {assets.venue ? (
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", marginTop: 14 }}>
+              <div style={{ display: "flex", alignItems: "center", padding: "8px 18px", background: "#ffffff", borderRadius: 14 }}>
+                <img src={assets.venue.src} width={fit(assets.venue, 260, 50).w} height={fit(assets.venue, 260, 50).h} />
+              </div>
+              {ev.venue ? <div style={{ display: "flex", marginLeft: 18, fontSize: 28, color: "rgba(255,255,255,0.8)" }}>{ev.venue}</div> : null}
+            </div>
+          ) : ev.venue ? (
+            <div style={{ display: "flex", marginTop: 6, fontSize: 28, color: "rgba(255,255,255,0.75)" }}>{ev.venue}</div>
+          ) : null}
         </div>
 
         {/* 3. QR code */}

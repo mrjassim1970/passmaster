@@ -49,6 +49,39 @@ export default async function PremieresPage() {
         )}
       </section>
 
+      {/* Past premieres */}
+      <section className="mx-auto max-w-6xl px-5 pb-16">
+        <div className="mb-6 space-y-1">
+          <h2 className="text-2xl font-bold">{c.premieres.pastTitle}</h2>
+          <p className="text-white/60">{c.premieres.pastSub}</p>
+        </div>
+        <div className="space-y-6">
+          {c.premieres.past.map((p) => (
+            <article key={p.film} className="site-card grid gap-6 md:grid-cols-[200px_1fr]">
+              <div className="relative mx-auto aspect-[522/761] w-40 overflow-hidden rounded-xl border border-gold/30 md:w-full">
+                <Image src={p.poster} alt={p.film} fill sizes="200px" className="object-cover" />
+              </div>
+              <div className="space-y-3">
+                <h3 className="text-2xl font-bold ltr">{p.film}</h3>
+                <div className="space-y-0.5 text-sm">
+                  <div className="font-semibold text-gold">{p.when}</div>
+                  <div className="text-white/70">{p.venue}</div>
+                  <div className="text-white/50">{p.partner}</div>
+                </div>
+                <p className="text-white/75">{p.text}</p>
+                <ul className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
+                  {p.photos.map(([src, alt]) => (
+                    <li key={src} className="relative aspect-square overflow-hidden rounded-lg border border-white/10">
+                      <Image src={src} alt={alt} title={alt} fill sizes="(min-width: 640px) 180px, 45vw" className="object-cover" />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="border-t border-white/10 bg-white/[0.02]">
         <div className="mx-auto max-w-6xl px-5 py-16">
           <div className="mb-10 space-y-2">

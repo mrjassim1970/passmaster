@@ -1,10 +1,10 @@
 // Shared (server + client) helpers for event images.
 
 export const MEDIA_BUCKET = "event-media";
-export const MEDIA_KINDS = ["poster", "banner", "logo", "sponsor", "gallery"] as const;
+export const MEDIA_KINDS = ["poster", "banner", "logo", "venue", "sponsor", "gallery"] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 /** Kinds that hold one image per event; uploading again replaces it. */
-export const SINGLE_KINDS: readonly MediaKind[] = ["poster", "banner", "logo"];
+export const SINGLE_KINDS: readonly MediaKind[] = ["poster", "banner", "logo", "venue"];
 export const MEDIA_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -26,6 +26,8 @@ export type EventMedia = {
   poster: MediaItem | null;
   banner: MediaItem | null;
   logo: MediaItem | null;
+  /** the host cinema's logo, e.g. Grand Cinemas */
+  venue: MediaItem | null;
   sponsors: MediaItem[];
   gallery: MediaItem[];
 };
@@ -36,9 +38,10 @@ export function groupMedia(items: MediaItem[]): EventMedia {
     poster: sorted.find((m) => m.kind === "poster") ?? null,
     banner: sorted.find((m) => m.kind === "banner") ?? null,
     logo: sorted.find((m) => m.kind === "logo") ?? null,
+    venue: sorted.find((m) => m.kind === "venue") ?? null,
     sponsors: sorted.filter((m) => m.kind === "sponsor"),
     gallery: sorted.filter((m) => m.kind === "gallery"),
   };
 }
 
-export const EMPTY_MEDIA: EventMedia = { poster: null, banner: null, logo: null, sponsors: [], gallery: [] };
+export const EMPTY_MEDIA: EventMedia = { poster: null, banner: null, logo: null, venue: null, sponsors: [], gallery: [] };

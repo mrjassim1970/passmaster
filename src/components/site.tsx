@@ -1,3 +1,6 @@
+import Image from "next/image";
+import { mediaUrl, type MediaItem } from "@/lib/media";
+
 /** Page heading band used by the inner public pages. */
 export function PageHero({ eyebrow, title, sub }: { eyebrow?: string; title: string; sub?: string }) {
   return (
@@ -8,5 +11,17 @@ export function PageHero({ eyebrow, title, sub }: { eyebrow?: string; title: str
         {sub && <p className="max-w-2xl text-lg text-white/65">{sub}</p>}
       </div>
     </section>
+  );
+}
+
+/** The host cinema's logo on a light panel (logos are usually made for light backgrounds), with a small "Hosted at" label. */
+export function VenueBadge({ item, label, name, size = "md" }: { item: MediaItem; label: string; name?: string | null; size?: "md" | "lg" }) {
+  const h = size === "lg" ? 64 : 48;
+  const w = item.width && item.height ? Math.round((item.width / item.height) * h) : h * 3;
+  return (
+    <div className="inline-flex items-center gap-4 rounded-2xl border border-gold/30 bg-white/95 px-4 py-2.5 shadow-[0_10px_30px_-10px_rgb(233_180_64/0.45)]">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7a5a12] rtl:tracking-normal">{label}</span>
+      <Image src={mediaUrl(item.path)} alt={name ?? ""} width={Math.min(w, 260)} height={h} className="h-auto max-h-16 w-auto object-contain" style={{ height: h }} />
+    </div>
   );
 }

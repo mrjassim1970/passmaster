@@ -11,6 +11,7 @@ const SECTIONS: { kind: MediaKind; title: Key; help: Key; multiple: boolean; box
   { kind: "poster", title: "poster", help: "posterHelp", multiple: false, box: "aspect-[2/3] w-40" },
   { kind: "banner", title: "banner", help: "bannerHelp", multiple: false, box: "aspect-video w-full max-w-md" },
   { kind: "logo", title: "filmLogo", help: "filmLogoHelp", multiple: false, box: "aspect-[3/2] w-56" },
+  { kind: "venue", title: "venueLogo", help: "venueLogoHelp", multiple: false, box: "aspect-[3/2] w-56" },
   { kind: "sponsor", title: "sponsorLogos", help: "sponsorLogosHelp", multiple: true, box: "aspect-[3/2] w-40" },
   { kind: "gallery", title: "gallery", help: "galleryHelp", multiple: true, box: "aspect-video w-56" },
 ];
@@ -27,6 +28,7 @@ export default async function MediaPage({ params, searchParams }: PageProps<"/ad
     poster: media.poster ? [media.poster] : [],
     banner: media.banner ? [media.banner] : [],
     logo: media.logo ? [media.logo] : [],
+    venue: media.venue ? [media.venue] : [],
     sponsor: media.sponsors,
     gallery: media.gallery,
   };

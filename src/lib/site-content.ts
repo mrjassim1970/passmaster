@@ -14,6 +14,7 @@ const en = {
   },
   home: {
     nextPremiere: "Next premiere",
+    hostedAt: "Hosted at",
     sponsorsTitle: "With thanks to our partners",
     galleryTitle: "From the film",
     noEvent: "Premiere nights, done properly",
@@ -55,6 +56,24 @@ const en = {
       ["2026", "The Angry Birds Movie 3", "The flock returns for a third adventure, premiering in Kuwait at Grand Cinemas, Al Hamra Tower."],
     ],
     youAreHere: "Premiere night",
+    pastTitle: "Past premieres",
+    pastSub: "Premiere nights we have already run.",
+    past: [
+      {
+        film: "The Beast",
+        when: "7 October 2026 · 8:00 pm",
+        venue: "Grand Cinemas, Al Hamra Tower · Hall 6",
+        partner: "With Cadillac (Al Ghanim) and Approval",
+        text: "The Kuwait VIP premiere of The Beast, starring Samuel L. Jackson and Joel Kinnaman. Guests walked a red carpet to a branded media wall and a Cadillac entrance arch, and every ticket came with a gift bag and themed treats.",
+        poster: "/history/the-beast/poster.jpg",
+        photos: [
+          ["/history/the-beast/media-wall.jpg", "Media wall and red carpet"],
+          ["/history/the-beast/arch.jpg", "Cadillac entrance arch"],
+          ["/history/the-beast/concessions.jpg", "Themed concession counter"],
+          ["/history/the-beast/gift-bags.jpg", "Guest gift bags"],
+        ],
+      },
+    ],
   },
   info: {
     title: "Information",
@@ -125,6 +144,7 @@ const ar: Content = {
   },
   home: {
     nextPremiere: "العرض الأول القادم",
+    hostedAt: "تستضيفه",
     sponsorsTitle: "شكراً لشركائنا",
     galleryTitle: "من الفيلم",
     noEvent: "ليالي العروض الأولى كما يجب",
@@ -166,6 +186,24 @@ const ar: Content = {
       ["2026", "The Angry Birds Movie 3", "يعود السرب في مغامرة ثالثة، بعرض أول في الكويت في جراند سينما، برج الحمراء."],
     ],
     youAreHere: "ليلة العرض الأول",
+    pastTitle: "عروض أولى سابقة",
+    pastSub: "ليالي عروض أولى نظّمناها من قبل.",
+    past: [
+      {
+        film: "The Beast",
+        when: "٧ أكتوبر ٢٠٢٦ · ٨:٠٠ مساءً",
+        venue: "جراند سينما، برج الحمراء · القاعة ٦",
+        partner: "بالتعاون مع كاديلاك (الغانم) وأبروفال",
+        text: "العرض الأول الخاص في الكويت لفيلم The Beast، بطولة صامويل إل. جاكسون وجويل كينامان. مشى الضيوف على السجادة الحمراء إلى جدار إعلامي وبوابة كاديلاك عند المدخل، وحصل كل صاحب تذكرة على حقيبة هدايا وحلويات بطابع الفيلم.",
+        poster: "/history/the-beast/poster.jpg",
+        photos: [
+          ["/history/the-beast/media-wall.jpg", "الجدار الإعلامي والسجادة الحمراء"],
+          ["/history/the-beast/arch.jpg", "بوابة كاديلاك عند المدخل"],
+          ["/history/the-beast/concessions.jpg", "ركن المأكولات بطابع الفيلم"],
+          ["/history/the-beast/gift-bags.jpg", "حقائب هدايا الضيوف"],
+        ],
+      },
+    ],
   },
   info: {
     title: "معلومات",

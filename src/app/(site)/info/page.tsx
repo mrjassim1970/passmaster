@@ -3,7 +3,7 @@ import { getLang } from "@/lib/server";
 import { content } from "@/lib/site-content";
 import { nextEvent, safeUrl } from "@/lib/site";
 import { fmt } from "@/lib/time";
-import { PageHero } from "@/components/site";
+import { PageHero, VenueBadge } from "@/components/site";
 
 export const metadata: Metadata = { title: "Information · PassMaster" };
 
@@ -21,6 +21,7 @@ export default async function InfoPage() {
       <section className="mx-auto grid max-w-6xl gap-5 px-5 py-16 md:grid-cols-2">
         <div className="site-card space-y-3">
           <div className="site-eyebrow">{c.info.venue}</div>
+          {ev?.media.venue && <VenueBadge item={ev.media.venue} label={c.home.hostedAt} name={ev.venue} />}
           <div className="text-xl font-semibold">{ev?.venue ?? c.info.tbc}</div>
           {ev?.address && <div className="text-white/65">{ev.address}</div>}
           {map && (
