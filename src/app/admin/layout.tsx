@@ -18,6 +18,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <nav className="flex gap-3 text-sm text-white/80">
             <Link href="/admin">{t(lang, "events")}</Link>
             <Link href="/admin/forms">{t(lang, "regNav")}</Link>
+            {m.role === "org_admin" && <Link href="/admin/website">{t(lang, "wsNav")}</Link>}
             {m.role === "org_admin" && <Link href="/admin/team">{t(lang, "team")}</Link>}
           </nav>
           <div className="ms-auto flex items-center gap-2 text-sm">

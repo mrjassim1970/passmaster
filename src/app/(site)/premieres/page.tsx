@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { mediaUrl } from "@/lib/media";
 import { getLang } from "@/lib/server";
-import { content } from "@/lib/site-content";
+import { siteContent } from "@/lib/site-settings";
 import { upcomingEvents } from "@/lib/site";
 import { fmt } from "@/lib/time";
 import { PageHero } from "@/components/site";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Premieres · PassMaster" };
 
 export default async function PremieresPage() {
   const lang = await getLang();
-  const c = content(lang);
+  const { c, show } = await siteContent(lang);
   const events = await upcomingEvents();
   const films = c.premieres.films;
 
@@ -50,6 +50,7 @@ export default async function PremieresPage() {
       </section>
 
       {/* Past premieres */}
+      {show("past") && (
       <section className="mx-auto max-w-6xl px-5 pb-16">
         <div className="mb-6 space-y-1">
           <h2 className="text-2xl font-bold">{c.premieres.pastTitle}</h2>
@@ -81,7 +82,9 @@ export default async function PremieresPage() {
           ))}
         </div>
       </section>
+      )}
 
+      {show("series") && (
       <section className="border-t border-white/10 bg-white/[0.02]">
         <div className="mx-auto max-w-6xl px-5 py-16">
           <div className="mb-10 space-y-2">
@@ -111,6 +114,7 @@ export default async function PremieresPage() {
           </ol>
         </div>
       </section>
+      )}
     </main>
   );
 }

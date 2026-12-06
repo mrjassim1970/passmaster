@@ -28,7 +28,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
           </nav>
           <div className="ms-auto flex items-center gap-2">
             <LangToggle lang={lang} className="btn btn-sm btn-ghost" />
-            <Link href={account[0]} className="btn btn-sm btn-primary hidden sm:inline-flex">
+            <Link href={account[0]} className="btn btn-sm btn-primary">
               {account[1]}
             </Link>
             <details className="relative md:hidden">

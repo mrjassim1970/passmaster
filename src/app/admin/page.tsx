@@ -27,7 +27,8 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
       <div className="grid gap-3">
         {events.length === 0 && <p className="text-muted">{t(lang, "emptyList")}</p>}
         {events.map((e) => (
-          <Link key={e.id} href={`/admin/events/${e.id}`} className="card flex items-center gap-4 hover:border-brand">
+          <div key={e.id} className="card flex flex-wrap items-center gap-3 hover:border-brand">
+            <Link href={`/admin/events/${e.id}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-4">
             {posters.get(e.id) && (
               <span className="relative h-14 w-10 shrink-0 overflow-hidden rounded">
                 <Image src={mediaUrl(posters.get(e.id)!)} alt="" fill sizes="40px" className="object-cover" />
@@ -38,7 +39,10 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
             <span className="text-muted text-sm">{e.venue}</span>
             <span className="ms-auto text-sm text-muted">{fmt(e.starts_at, e.time_zone, lang)}</span>
             <span className={`pill ${e.status === "active" ? "pill-green" : ""}`}>{t(lang, e.status)}</span>
-          </Link>
+            </Link>
+            <Link href={`/admin/events/${e.id}/guests`} className="btn btn-sm">{t(lang, "guests")}</Link>
+            <Link href={`/admin/events/${e.id}/reports`} className="btn btn-sm btn-primary">{t(lang, "reports")}</Link>
+          </div>
         ))}
       </div>
       {canCreate && (

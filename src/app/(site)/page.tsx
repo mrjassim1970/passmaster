@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { EMPTY_MEDIA, mediaUrl } from "@/lib/media";
 import { getLang } from "@/lib/server";
-import { content } from "@/lib/site-content";
+import { siteContent } from "@/lib/site-settings";
 import { nextEvent } from "@/lib/site";
 import { fmt } from "@/lib/time";
 import { Mark } from "@/components/brand";
@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Home() {
   const lang = await getLang();
-  const c = content(lang);
+  const { c, show } = await siteContent(lang);
   const ev = await nextEvent();
   const title = ev?.movie_title || ev?.name;
   const media = ev?.media ?? EMPTY_MEDIA;
@@ -82,7 +82,7 @@ export default async function Home() {
               <p className="max-w-md text-lg text-white/70">{c.home.noEventSub}</p>
             )}
             {media.venue && <VenueBadge item={media.venue} label={c.home.hostedAt} name={ev?.venue} size="lg" />}
-            {ev?.starts_at && <Countdown iso={ev.starts_at} labels={c.home.countdown} />}
+            {show("countdown") && ev?.starts_at && <Countdown iso={ev.starts_at} labels={c.home.countdown} />}
             <div className="flex flex-wrap gap-3 pt-2">
               <Link href="/access#guest" className="btn btn-lg btn-primary">
                 {c.home.findTicket}
@@ -145,7 +145,7 @@ export default async function Home() {
       </section>
 
       {/* Sponsors */}
-      {media.sponsors.length > 0 && (
+      {show("sponsors") && media.sponsors.length > 0 && (
         <section className="border-y border-white/10 bg-white/[0.02]">
           <div className="mx-auto max-w-6xl px-5 py-10">
             <div className="site-eyebrow mb-6 text-center">{c.home.sponsorsTitle}</div>
@@ -161,7 +161,7 @@ export default async function Home() {
       )}
 
       {/* Gallery */}
-      {media.gallery.length > 0 && (
+      {show("gallery") && media.gallery.length > 0 && (
         <section className="mx-auto max-w-6xl px-5 pt-20">
           <h2 className="mb-8 text-3xl font-bold">{c.home.galleryTitle}</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -178,6 +178,7 @@ export default async function Home() {
       )}
 
       {/* How it works */}
+      {show("how") && (
       <section className="mx-auto max-w-6xl px-5 py-20">
         <div className="mb-10 max-w-xl space-y-2">
           <h2 className="text-3xl font-bold">{c.home.howTitle}</h2>
@@ -193,8 +194,10 @@ export default async function Home() {
           ))}
         </ol>
       </section>
+      )}
 
       {/* Who it is for */}
+      {show("who") && (
       <section className="border-y border-white/10 bg-white/[0.02]">
         <div className="mx-auto max-w-6xl px-5 py-20">
           <h2 className="mb-10 text-3xl font-bold">{c.home.whoTitle}</h2>
@@ -208,8 +211,10 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Series teaser */}
+      {show("history") && (
       <section className="mx-auto max-w-6xl px-5 py-20">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
           <div className="space-y-2">
@@ -227,8 +232,10 @@ export default async function Home() {
           ))}
         </div>
       </section>
+      )}
 
       {/* Call to action */}
+      {show("cta") && (
       <section className="px-5 pb-20">
         <div className="mx-auto max-w-6xl rounded-3xl bg-gradient-to-br from-[#2a2110] via-[#15130d] to-[#0b0b0f] border border-gold/25 p-10 md:p-14 flex flex-wrap items-center justify-between gap-6">
           <div className="max-w-xl space-y-2">
@@ -238,6 +245,7 @@ export default async function Home() {
           <Link href="/access" className="btn btn-lg btn-primary">{c.nav.signIn}</Link>
         </div>
       </section>
+      )}
     </main>
   );
 }
