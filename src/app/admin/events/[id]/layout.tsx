@@ -7,6 +7,7 @@ const tabs: [string, Key][] = [
   ["", "overview"],
   ["/guests", "guests"],
   ["/media", "media"],
+  ["/batches", "batchesTab"],
   ["/hosts", "sponsors"],
   ["/seats", "seats"],
   ["/gates", "gates"],

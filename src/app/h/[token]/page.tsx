@@ -72,6 +72,11 @@ export default async function HostPage({ params, searchParams }: PageProps<"/h/[
               {t(lang, "remaining")}: <b className={left <= 0 ? "text-brand" : ""}>{left}</b>
             </span>
           </div>
+          {ev.status === "active" && tickets.some((x) => x.status === "active") && (
+            <a href={`/h/${token}/zip`} className="btn btn-primary btn-sm mt-3">
+              {t(lang, "downloadTicketImages")}
+            </a>
+          )}
         </div>
         <Flash lang={lang} msg={flashKey(sp.msg)} err={flashKey(sp.err as Key)} />
         {open ? (

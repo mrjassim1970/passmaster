@@ -103,6 +103,11 @@ export default async function GuestTicketPage({ params }: PageProps<"/t/[token]"
                 )}
               </div>
               {svg && tk.status === "active" && <QrView svg={svg} hint={t(lang, "showFull")} />}
+              {svg && tk.status === "active" && (
+                <a href={`/t/${token}/image/${tk.id}?download`} className="btn btn-sm w-full justify-center">
+                  {t(lang, "saveTicketImage")}
+                </a>
+              )}
               <div className="flex justify-between text-xs text-muted">
                 <span className="ltr font-mono">{tk.reference}</span>
                 <span>{guest.category !== "General" ? guest.category : ""}</span>

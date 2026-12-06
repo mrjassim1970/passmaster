@@ -1,0 +1,165 @@
+import { db, must } from "@/lib/supabase";
+import { canEditEvent, getLang, requireEvent } from "@/lib/server";
+import { t } from "@/lib/i18n";
+import { fmt } from "@/lib/time";
+import { nextFreeSerial, type Batch } from "@/lib/batches";
+import { Field, Flash } from "@/components/server";
+import { ConfirmButton } from "@/components/client";
+import { cancelBatch, generateBatch } from "../../../batch-actions";
+
+type Row = { id: string; batch_id: string; serial: number | null; status: string; reference: string; seats: { label: string } | null };
+const pad3 = (n: number) => String(n).padStart(3, "0");
+
+export default async function BatchesPage({ params, searchParams }: PageProps<"/admin/events/[id]/batches">) {
+  const { id } = await params;
+  const sp = (await searchParams) as Record<string, string | undefined>;
+  const { m, ev } = await requireEvent(id);
+  const lang = await getLang();
+  const edit = canEditEvent(m, ev.id) && ev.status === "active";
+
+  const [hosts, screenings, batches, next] = await Promise.all([
+    db().from("hosts").select("id,name,quota").eq("event_id", ev.id).order("name").then((r) => (r.data ?? []) as { id: string; name: string; quota: number }[]),
+    db().from("screenings").select("id,name,seating_mode").eq("event_id", ev.id).order("sort").order("created_at").then((r) => (r.data ?? []) as { id: string; name: string; seating_mode: string }[]),
+    db().from("ticket_batches").select("*").eq("event_id", ev.id).order("serial_from").then((r) => (r.data ?? []) as Batch[]),
+    nextFreeSerial(ev.id),
+  ]);
+  const tickets = batches.length
+    ? (must(await db().from("tickets").select("id,batch_id,serial,status,reference,seats(label)").in("batch_id", batches.map((b) => b.id)).order("serial")) as unknown as Row[])
+    : [];
+  const hostName = new Map(hosts.map((h) => [h.id, h.name]));
+  const screenName = new Map(screenings.map((s) => [s.id, s.name]));
+  const fromDefault = sp.from ?? String(next);
+  const toDefault = sp.to ?? String(next + 19);
+
+  return (
+    <div className="space-y-4">
+      <Flash lang={lang} msg={sp.msg} err={sp.err} />
+      <p className="text-sm text-muted">{t(lang, "batchesIntro")}</p>
+
+      {edit && (
+        <form action={generateBatch} className="card grid gap-3 sm:grid-cols-2">
+          <input type="hidden" name="event_id" value={ev.id} />
+          <h2 className="font-semibold sm:col-span-2">{t(lang, "generateTickets")}</h2>
+
+          <fieldset className="sm:col-span-2 space-y-2">
+            <legend className="label">{t(lang, "giveTo")}</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex items-start gap-2 rounded-lg border border-line p-3">
+                <input type="radio" name="to_type" value="sponsor" defaultChecked={sp.to_type !== "guest"} className="mt-1" />
+                <span className="flex-1 space-y-1">
+                  <span className="block text-sm font-medium">{t(lang, "toSponsor")}</span>
+                  <select name="host_id" className="input" defaultValue={sp.host_id ?? ""}>
+                    <option value="">{t(lang, "pickSponsor")}</option>
+                    {hosts.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.name}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </label>
+              <label className="flex items-start gap-2 rounded-lg border border-line p-3">
+                <input type="radio" name="to_type" value="guest" defaultChecked={sp.to_type === "guest"} className="mt-1" />
+                <span className="flex-1 space-y-1">
+                  <span className="block text-sm font-medium">{t(lang, "toGuest")}</span>
+                  <input name="guest_name" className="input" placeholder={t(lang, "guestNameInternal")} defaultValue={sp.guest_name ?? ""} maxLength={120} />
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t(lang, "numberFrom")} help={t(lang, "nextFreeNumber", { n: next })}>
+              <input className="input ltr" name="from" type="number" min={1} required defaultValue={fromDefault} />
+            </Field>
+            <Field label={t(lang, "numberTo")}>
+              <input className="input ltr" name="to" type="number" min={1} required defaultValue={toDefault} />
+            </Field>
+          </div>
+          <Field label={t(lang, "hall")}>
+            <select name="screening_id" className="input" defaultValue={sp.screening_id ?? screenings[0]?.id}>
+              {screenings.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.seating_mode === "free" ? ` (${t(lang, "freeSeating")})` : ""}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label={t(lang, "seatRange")} help={t(lang, "seatRangeHelp")}>
+              <input className="input ltr" name="seats" placeholder="G1-G20" defaultValue={sp.seats ?? ""} />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <button className="btn btn-primary" type="submit">
+              {t(lang, "generate")}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {batches.length === 0 && <p className="text-muted">{t(lang, "emptyList")}</p>}
+      {batches.map((b) => {
+        const mine = tickets.filter((x) => x.batch_id === b.id);
+        const live = mine.filter((x) => x.status !== "cancelled");
+        const used = mine.filter((x) => x.status === "checked_in").length;
+        const first = live[0];
+        return (
+          <section key={b.id} id={`b-${b.id}`} className={`card space-y-3 scroll-mt-20 ${b.cancelled_at ? "opacity-60" : ""}`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="me-auto">
+                <h3 className="font-semibold">
+                  {b.host_id ? hostName.get(b.host_id) : b.label.split(" · ")[0]}{" "}
+                  <span className="pill ltr">
+                    {t(lang, "numbers")} {pad3(b.serial_from)}–{pad3(b.serial_to)}
+                  </span>
+                  {b.cancelled_at && <span className="pill pill-red ms-1">{t(lang, "cancelled")}</span>}
+                </h3>
+                <p className="text-sm text-muted">
+                  {screenName.get(b.screening_id)} · {live.length} {t(lang, "tickets")}
+                  {used > 0 && ` · ${used} ${t(lang, "checkedIn")}`}
+                  {b.seats_spec && <span className="ltr"> · {b.seats_spec}</span>} · {fmt(b.created_at, ev.time_zone, lang, false)}
+                </p>
+              </div>
+              {live.length > 0 && (
+                <a className="btn btn-sm btn-primary" href={`/admin/events/${ev.id}/batches/${b.id}/zip`}>
+                  {t(lang, "downloadZip")}
+                </a>
+              )}
+              {edit && !b.cancelled_at && (
+                <form action={cancelBatch}>
+                  <input type="hidden" name="event_id" value={ev.id} />
+                  <input type="hidden" name="batch_id" value={b.id} />
+                  <ConfirmButton label={t(lang, "cancelBatch")} question={t(lang, "cancelBatchHelp")} className="btn btn-sm btn-danger" />
+                </form>
+              )}
+            </div>
+            {live.length > 0 && (
+              <details>
+                <summary className="cursor-pointer text-sm text-brand">
+                  {live.length} {t(lang, "tickets")}
+                  {first && ` · ${first.seats?.label ?? ""}${live.length > 1 && live[live.length - 1].seats ? `–${live[live.length - 1].seats!.label}` : ""}`}
+                </summary>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                  {live.map((x) => (
+                    <a
+                      key={x.id}
+                      href={`/admin/events/${ev.id}/ticket-image/${x.id}`}
+                      target="_blank"
+                      rel="noopener"
+                      className={`rounded-lg border px-2 py-1.5 text-sm ltr hover:border-brand ${x.status === "checked_in" ? "border-green-400 bg-green-50" : "border-line"}`}
+                    >
+                      <span className="font-mono">Nº {x.serial != null ? pad3(x.serial) : "—"}</span>
+                      {x.seats && <span className="ms-2 font-semibold">{x.seats.label}</span>}
+                    </a>
+                  ))}
+                </div>
+              </details>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}

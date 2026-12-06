@@ -55,8 +55,10 @@ export async function hostRemoveGuest(fd: FormData) {
   if (!r) redirect("/");
   if (!r.open) back(token, "?err=editingClosed");
   const gid = String(fd.get("guest_id") ?? "");
-  const g = (await db().from("guests").select("id, name").eq("id", gid).eq("host_id", r.h.id).is("deleted_at", null).maybeSingle()).data as { id: string; name: string } | null;
+  const g = (await db().from("guests").select("id, name, source").eq("id", gid).eq("host_id", r.h.id).is("deleted_at", null).maybeSingle()).data as { id: string; name: string; source: string } | null;
   if (!g) back(token);
+  // ticket batches are managed by the organizer
+  if (g.source === "batch") back(token, "?err=cannotRemove");
   const used = await db().from("tickets").select("id", { count: "exact", head: true }).eq("guest_id", g.id).eq("status", "checked_in");
   if ((used.count ?? 0) > 0) back(token, "?err=cannotRemove");
   await db().from("tickets").update({ status: "cancelled", seat_id: null }).eq("guest_id", g.id).eq("status", "active");

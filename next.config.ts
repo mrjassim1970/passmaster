@@ -8,6 +8,8 @@ const security = [
 ];
 
 const nextConfig: NextConfig = {
+  // fonts read at runtime by the ticket image renderer
+  outputFileTracingIncludes: { "/**": ["./assets/fonts/**/*"] },
   images: {
     // event images uploaded by organizers (public bucket "event-media" in the PassMaster Supabase project)
     remotePatterns: [new URL("https://ptfkxqntjxvnzsfblovg.supabase.co/storage/v1/object/public/event-media/**")],
