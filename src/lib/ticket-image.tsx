@@ -102,6 +102,7 @@ export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Asset
   const { date, time } = when(t.screenings?.starts_at ?? ev.starts_at, ev.time_zone);
   const seated = t.screenings?.seating_mode !== "free" && t.seats;
   const title = ev.movie_title || ev.name;
+  const hallNo = (t.screenings?.name ?? "").replace(/^hall\s*/i, "") || "—";
   const void_ = t.status === "cancelled";
 
   const label = (s: string) => <div style={{ display: "flex", fontSize: 24, letterSpacing: 4, color: "rgba(255,255,255,0.55)", fontWeight: 600 }}>{s}</div>;
@@ -149,11 +150,11 @@ export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Asset
 
         {/* Hall / Row / Seat */}
         <div style={{ display: "flex", flexDirection: "row", width: 960, height: 190, marginTop: 30, marginLeft: 60, borderRadius: 28, border: "2px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
-          {seated ? cell("HALL", (t.screenings?.name ?? "").replace(/^hall\s*/i, "") || "—", 300, false) : cell(t.screenings?.name?.toUpperCase() ?? "HALL", "Free seating", 956, true)}
-          {seated ? <div style={{ width: 2, height: 186, display: "flex", background: "rgba(255,255,255,0.14)" }} /> : null}
-          {seated ? cell("ROW", t.seats!.row, 300, false) : null}
-          {seated ? <div style={{ width: 2, height: 186, display: "flex", background: "rgba(255,255,255,0.14)" }} /> : null}
-          {seated ? cell("SEAT", t.seats!.label, 352, true) : null}
+          {cell("HALL", hallNo, 300, false)}
+          <div style={{ width: 2, height: 186, display: "flex", background: "rgba(255,255,255,0.14)" }} />
+          {seated ? cell("ROW", t.seats!.row, 300, false) : cell("SEATING", "Open", 300, false)}
+          <div style={{ width: 2, height: 186, display: "flex", background: "rgba(255,255,255,0.14)" }} />
+          {seated ? cell("SEAT", t.seats!.label, 352, true) : cell("NO.", t.serial != null ? pad3(t.serial) : "—", 352, true)}
         </div>
 
         {/* QR + reference */}

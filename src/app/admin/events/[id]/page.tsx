@@ -38,6 +38,9 @@ export default async function EventOverview({ params, searchParams }: PageProps<
           <option value="free">{t(lang, "free")}</option>
         </select>
       </Field>
+      <Field label={t(lang, "capacity")}>
+        <input className="input ltr" type="number" min={1} max={10000} name="capacity" defaultValue={sc?.capacity ?? ""} />
+      </Field>
       <Field label={t(lang, "rowPriority")}>
         <input className="input ltr" name="row_priority" defaultValue={sc?.row_priority ?? ""} />
       </Field>

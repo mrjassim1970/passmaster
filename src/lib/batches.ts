@@ -90,6 +90,16 @@ export async function createBatch(input: BatchInput): Promise<{ ok: true; count:
   }
   const screening = must(await db().from("screenings").select("*").eq("id", input.screeningId).eq("event_id", ev.id).maybeSingle()) as Screening | null;
   if (!screening) return { ok: false, error: "Pick a hall." };
+  if (screening.capacity) {
+    // numbers run 1..capacity, and the hall can't hold more tickets than places
+    if (input.to > screening.capacity) {
+      return { ok: false, error: `${screening.name} has ${screening.capacity} places: use numbers 1–${screening.capacity}.` };
+    }
+    const { count: live } = await db().from("tickets").select("id", { count: "exact", head: true }).eq("screening_id", screening.id).in("status", ["active", "checked_in"]);
+    if ((live ?? 0) + count > screening.capacity) {
+      return { ok: false, error: `${screening.name} is full: ${live ?? 0} of ${screening.capacity} places are already given out.` };
+    }
+  }
 
   type HostLite = { id: string; name: string; category: string; zone: string | null };
   let host: HostLite | null = null;

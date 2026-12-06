@@ -47,7 +47,10 @@ export default async function SeatsPage({ params, searchParams }: PageProps<"/ad
         ))}
       </div>
       {sc.seating_mode === "free" ? (
-        <p className="card text-muted">{t(lang, "freeSeating")}</p>
+        <p className="card text-muted">
+          {t(lang, "freeSeating")}
+          {sc.capacity ? ` · ${t(lang, "capacity")}: ${sc.capacity}` : ""}
+        </p>
       ) : (
         <>
           <div className="card space-y-2">

@@ -101,6 +101,10 @@ export async function saveScreening(fd: FormData) {
     doors_close: localInputToIso(s(fd, "doors_close"), ev.time_zone),
     seating_mode: s(fd, "seating_mode") === "free" ? "free" : "seated",
     row_priority: opt(fd, "row_priority"),
+    capacity: (() => {
+      const n = int(fd, "capacity", 0);
+      return n >= 1 && n <= 10000 ? n : null;
+    })(),
   };
   const id = s(fd, "screening_id");
   if (id) must(await db().from("screenings").update(row).eq("id", id).eq("event_id", ev.id));

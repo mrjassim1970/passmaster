@@ -19,13 +19,16 @@ export default async function BatchesPage({ params, searchParams }: PageProps<"/
 
   const [hosts, screenings, batches, next] = await Promise.all([
     db().from("hosts").select("id,name,quota").eq("event_id", ev.id).order("name").then((r) => (r.data ?? []) as { id: string; name: string; quota: number }[]),
-    db().from("screenings").select("id,name,seating_mode").eq("event_id", ev.id).order("sort").order("created_at").then((r) => (r.data ?? []) as { id: string; name: string; seating_mode: string }[]),
+    db().from("screenings").select("id,name,seating_mode,capacity").eq("event_id", ev.id).order("sort").order("created_at").then((r) => (r.data ?? []) as { id: string; name: string; seating_mode: string; capacity: number | null }[]),
     db().from("ticket_batches").select("*").eq("event_id", ev.id).order("serial_from").then((r) => (r.data ?? []) as Batch[]),
     nextFreeSerial(ev.id),
   ]);
   const tickets = batches.length
     ? (must(await db().from("tickets").select("id,batch_id,serial,status,reference,seats(label)").in("batch_id", batches.map((b) => b.id)).order("serial")) as unknown as Row[])
     : [];
+  const live = await Promise.all(
+    screenings.map(async (s) => (await db().from("tickets").select("id", { count: "exact", head: true }).eq("screening_id", s.id).in("status", ["active", "checked_in"])).count ?? 0),
+  );
   const hostName = new Map(hosts.map((h) => [h.id, h.name]));
   const screenName = new Map(screenings.map((s) => [s.id, s.name]));
   const fromDefault = sp.from ?? String(next);
@@ -82,6 +85,7 @@ export default async function BatchesPage({ params, searchParams }: PageProps<"/
                 <option key={s.id} value={s.id}>
                   {s.name}
                   {s.seating_mode === "free" ? ` (${t(lang, "freeSeating")})` : ""}
+                  {s.capacity ? ` · ${t(lang, "placesGiven", { n: live[screenings.indexOf(s)], c: s.capacity })}` : ""}
                 </option>
               ))}
             </select>
@@ -102,9 +106,9 @@ export default async function BatchesPage({ params, searchParams }: PageProps<"/
       {batches.length === 0 && <p className="text-muted">{t(lang, "emptyList")}</p>}
       {batches.map((b) => {
         const mine = tickets.filter((x) => x.batch_id === b.id);
-        const live = mine.filter((x) => x.status !== "cancelled");
+        const liveT = mine.filter((x) => x.status !== "cancelled");
         const used = mine.filter((x) => x.status === "checked_in").length;
-        const first = live[0];
+        const first = liveT[0];
         return (
           <section key={b.id} id={`b-${b.id}`} className={`card space-y-3 scroll-mt-20 ${b.cancelled_at ? "opacity-60" : ""}`}>
             <div className="flex flex-wrap items-center gap-2">
@@ -117,12 +121,12 @@ export default async function BatchesPage({ params, searchParams }: PageProps<"/
                   {b.cancelled_at && <span className="pill pill-red ms-1">{t(lang, "cancelled")}</span>}
                 </h3>
                 <p className="text-sm text-muted">
-                  {screenName.get(b.screening_id)} · {live.length} {t(lang, "tickets")}
+                  {screenName.get(b.screening_id)} · {liveT.length} {t(lang, "tickets")}
                   {used > 0 && ` · ${used} ${t(lang, "checkedIn")}`}
                   {b.seats_spec && <span className="ltr"> · {b.seats_spec}</span>} · {fmt(b.created_at, ev.time_zone, lang, false)}
                 </p>
               </div>
-              {live.length > 0 && (
+              {liveT.length > 0 && (
                 <a className="btn btn-sm btn-primary" href={`/admin/events/${ev.id}/batches/${b.id}/zip`}>
                   {t(lang, "downloadZip")}
                 </a>
@@ -135,14 +139,14 @@ export default async function BatchesPage({ params, searchParams }: PageProps<"/
                 </form>
               )}
             </div>
-            {live.length > 0 && (
+            {liveT.length > 0 && (
               <details>
                 <summary className="cursor-pointer text-sm text-brand">
-                  {live.length} {t(lang, "tickets")}
-                  {first && ` · ${first.seats?.label ?? ""}${live.length > 1 && live[live.length - 1].seats ? `–${live[live.length - 1].seats!.label}` : ""}`}
+                  {liveT.length} {t(lang, "tickets")}
+                  {first && ` · ${first.seats?.label ?? ""}${liveT.length > 1 && liveT[liveT.length - 1].seats ? `–${liveT[liveT.length - 1].seats!.label}` : ""}`}
                 </summary>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-                  {live.map((x) => (
+                  {liveT.map((x) => (
                     <a
                       key={x.id}
                       href={`/admin/events/${ev.id}/ticket-image/${x.id}`}
