@@ -2,11 +2,13 @@ import Link from "next/link";
 import { getLang } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { LangToggle } from "@/components/server";
+import { AuthLinkForwarder } from "@/components/client";
 
 export default async function Home() {
   const lang = await getLang();
   return (
     <main className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-6 bg-[#16161a] text-white">
+      <AuthLinkForwarder />
       <div className="absolute top-4 end-4">
         <LangToggle lang={lang} />
       </div>

@@ -25,6 +25,18 @@ export function CopyButton({ text, label, done }: { text: string; label: string;
 }
 
 /** Re-renders the server page every `seconds` while the tab is visible. */
+/** Invite / reset links sent from the Supabase dashboard land on the Site URL; pass them on to /auth/accept. */
+export function AuthLinkForwarder() {
+  useEffect(() => {
+    const { hash, search } = window.location;
+    const q = new URLSearchParams(search);
+    if (hash.includes("access_token=") || q.get("code") || q.get("token_hash")) {
+      window.location.replace("/auth/accept" + search + hash);
+    }
+  }, []);
+  return null;
+}
+
 export function Refresher({ seconds = 5 }: { seconds?: number }) {
   const router = useRouter();
   useEffect(() => {
