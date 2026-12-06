@@ -83,6 +83,11 @@ export async function loadTicketAssets(eventId: string): Promise<Assets> {
 }
 
 const pad3 = (n: number) => String(n).padStart(3, "0");
+/** Scale an image box to fit inside maxW × maxH, keeping its shape. */
+const fit = (img: { w: number; h: number }, maxW: number, maxH: number) => {
+  const k = Math.min(maxW / img.w, maxH / img.h, 1.5);
+  return { w: Math.round(img.w * k), h: Math.round(img.h * k) };
+};
 function when(iso: string | null, tz: string) {
   if (!iso) return { date: "DATE TBC", time: "" };
   const d = new Date(iso);
@@ -99,7 +104,13 @@ export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Asset
   const title = ev.movie_title || ev.name;
   const void_ = t.status === "cancelled";
 
-  const label = (s: string) => <div style={{ fontSize: 24, letterSpacing: 4, color: "rgba(255,255,255,0.55)", fontWeight: 600 }}>{s}</div>;
+  const label = (s: string) => <div style={{ display: "flex", fontSize: 24, letterSpacing: 4, color: "rgba(255,255,255,0.55)", fontWeight: 600 }}>{s}</div>;
+  const cell = (head: string, value: string, width: number, gold: boolean) => (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width, height: 186 }}>
+      {label(head)}
+      <div style={{ display: "flex", fontSize: gold ? 76 : 56, fontWeight: 800, marginTop: 4, color: gold ? GOLD : "#fff" }}>{value}</div>
+    </div>
+  );
 
   return new ImageResponse(
     (
@@ -124,55 +135,38 @@ export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Asset
           )}
         </div>
 
+
         {/* Title + when/where */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: -120, padding: "0 60px", textAlign: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: TICKET_W, height: 300, marginTop: -120, paddingLeft: 60, paddingRight: 60 }}>
           {assets.logo ? (
-            <img src={assets.logo.src} width={assets.logo.w} height={assets.logo.h} style={{ maxWidth: 720, maxHeight: 180, objectFit: "contain" }} />
+            <img src={assets.logo.src} width={fit(assets.logo, 720, 180).w} height={fit(assets.logo, 720, 180).h} />
           ) : (
-            <div style={{ display: "flex", fontSize: 64, fontWeight: 800, lineHeight: 1.05 }}>{title}</div>
+            <div style={{ display: "flex", fontSize: 64, fontWeight: 800, lineHeight: 1.05, textAlign: "center" }}>{title}</div>
           )}
           <div style={{ display: "flex", marginTop: 22, fontSize: 34, fontWeight: 600, color: GOLD, letterSpacing: 2 }}>{`${date}${time ? `  ·  ${time}` : ""}`}</div>
-          {ev.venue && <div style={{ display: "flex", marginTop: 8, fontSize: 30, color: "rgba(255,255,255,0.75)" }}>{ev.venue}</div>}
+          {ev.venue ? <div style={{ display: "flex", marginTop: 8, fontSize: 30, color: "rgba(255,255,255,0.75)" }}>{ev.venue}</div> : null}
         </div>
 
         {/* Hall / Row / Seat */}
-        <div style={{ display: "flex", margin: "40px 60px 0", borderRadius: 28, border: "2px solid rgba(255,255,255,0.12)", background: "rgba(255,255,255,0.04)" }}>
-          {seated ? (
-            <>
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", padding: "26px 0" }}>
-                {label("HALL")}
-                <div style={{ display: "flex", fontSize: 52, fontWeight: 800, marginTop: 6 }}>{(t.screenings?.name ?? "").replace(/^hall\s*/i, "") || "—"}</div>
-              </div>
-              <div style={{ width: 2, display: "flex", background: "rgba(255,255,255,0.12)" }} />
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", padding: "26px 0" }}>
-                {label("ROW")}
-                <div style={{ display: "flex", fontSize: 52, fontWeight: 800, marginTop: 6 }}>{t.seats!.row}</div>
-              </div>
-              <div style={{ width: 2, display: "flex", background: "rgba(255,255,255,0.12)" }} />
-              <div style={{ flex: 1.3, display: "flex", flexDirection: "column", alignItems: "center", padding: "26px 0" }}>
-                {label("SEAT")}
-                <div style={{ display: "flex", fontSize: 72, fontWeight: 800, marginTop: -4, color: GOLD }}>{t.seats!.label}</div>
-              </div>
-            </>
-          ) : (
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", padding: "26px 0" }}>
-              {label(t.screenings?.name?.toUpperCase() ?? "HALL")}
-              <div style={{ display: "flex", fontSize: 52, fontWeight: 800, marginTop: 6, color: GOLD }}>Free seating</div>
-            </div>
-          )}
+        <div style={{ display: "flex", flexDirection: "row", width: 960, height: 190, marginTop: 30, marginLeft: 60, borderRadius: 28, border: "2px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
+          {seated ? cell("HALL", (t.screenings?.name ?? "").replace(/^hall\s*/i, "") || "—", 300, false) : cell(t.screenings?.name?.toUpperCase() ?? "HALL", "Free seating", 956, true)}
+          {seated ? <div style={{ width: 2, height: 186, display: "flex", background: "rgba(255,255,255,0.14)" }} /> : null}
+          {seated ? cell("ROW", t.seats!.row, 300, false) : null}
+          {seated ? <div style={{ width: 2, height: 186, display: "flex", background: "rgba(255,255,255,0.14)" }} /> : null}
+          {seated ? cell("SEAT", t.seats!.label, 352, true) : null}
         </div>
 
         {/* QR + reference */}
-        <div style={{ display: "flex", alignItems: "center", margin: "36px 60px 0", gap: 40 }}>
-          <div style={{ display: "flex", padding: 14, background: "#fff", borderRadius: 24, position: "relative" }}>
+        <div style={{ display: "flex", flexDirection: "row", alignItems: "center", width: 960, height: 370, marginTop: 36, marginLeft: 60 }}>
+          <div style={{ display: "flex", width: 358, height: 358, padding: 14, background: "#fff", borderRadius: 24, position: "relative" }}>
             <img src={qr} width={330} height={330} />
-            {void_ && (
-              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.85)", color: "#b91c1c", fontSize: 56, fontWeight: 800, borderRadius: 24 }}>
+            {void_ ? (
+              <div style={{ position: "absolute", top: 0, left: 0, width: 358, height: 358, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.85)", color: "#b91c1c", fontSize: 56, fontWeight: 800, borderRadius: 24 }}>
                 VOID
               </div>
-            )}
+            ) : null}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+          <div style={{ display: "flex", flexDirection: "column", width: 562, marginLeft: 40 }}>
             {label("TICKET")}
             <div style={{ display: "flex", fontSize: 40, fontWeight: 800, marginTop: 6, letterSpacing: 1 }}>{t.reference}</div>
             <div style={{ display: "flex", marginTop: 26, fontSize: 26, lineHeight: 1.35, color: "rgba(255,255,255,0.7)" }}>
@@ -183,22 +177,21 @@ export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Asset
         </div>
 
         {/* Sponsors */}
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 210, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#ffffff", color: "#16161a" }}>
+        <div style={{ position: "absolute", left: 0, top: TICKET_H - 210, width: TICKET_W, height: 210, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#ffffff", color: "#16161a" }}>
           {assets.sponsors.length ? (
-            <>
-              <div style={{ display: "flex", fontSize: 20, letterSpacing: 4, fontWeight: 600, color: "#6b7280" }}>IN PARTNERSHIP WITH</div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 48, marginTop: 18, width: 980 }}>
-                {assets.sponsors.map((s, i) => {
-                  const ratio = s.w / s.h;
-                  const w = Math.min(Math.round(ratio * 90), Math.floor(940 / assets.sponsors.length) - 48);
-                  return <img key={i} src={s.src} width={w} height={Math.round(w / ratio)} />;
-                })}
-              </div>
-            </>
+            <div style={{ display: "flex", width: 1000, fontSize: 20, letterSpacing: 4, fontWeight: 600, color: "#6b7280", justifyContent: "center" }}>IN PARTNERSHIP WITH</div>
+          ) : null}
+          {assets.sponsors.length ? (
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", width: 1000, height: 100, marginTop: 18 }}>
+              {assets.sponsors.map((s, i) => {
+                const box = fit(s, Math.floor(1000 / assets.sponsors.length) - 48, 90);
+                return <img key={i} src={s.src} width={box.w} height={box.h} style={{ marginLeft: 24, marginRight: 24 }} />;
+              })}
+            </div>
           ) : (
-            <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 34, fontWeight: 800 }}>
+            <div style={{ display: "flex", flexDirection: "row", fontSize: 34, fontWeight: 800 }}>
               <span>Pass</span>
-              <span style={{ color: "#c8921c", marginLeft: -14 }}>Master</span>
+              <span style={{ color: "#c8921c" }}>Master</span>
             </div>
           )}
         </div>
