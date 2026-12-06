@@ -1,3 +1,5 @@
+import Image from "next/image";
+import Link from "next/link";
 import { db, must } from "@/lib/supabase";
 import { canEditEvent, getLang, requireEvent } from "@/lib/server";
 import { t } from "@/lib/i18n";
@@ -29,6 +31,7 @@ export default async function BatchesPage({ params, searchParams }: PageProps<"/
   const live = await Promise.all(
     screenings.map(async (s) => (await db().from("tickets").select("id", { count: "exact", head: true }).eq("screening_id", s.id).in("status", ["active", "checked_in"])).count ?? 0),
   );
+  const kinds = new Set(((await db().from("event_media").select("kind").eq("event_id", ev.id)).data ?? []).map((r: { kind: string }) => r.kind));
   const hostName = new Map(hosts.map((h) => [h.id, h.name]));
   const screenName = new Map(screenings.map((s) => [s.id, s.name]));
   const fromDefault = sp.from ?? String(next);
@@ -38,6 +41,39 @@ export default async function BatchesPage({ params, searchParams }: PageProps<"/
     <div className="space-y-4">
       <Flash lang={lang} msg={sp.msg} err={sp.err} />
       <p className="text-sm text-muted">{t(lang, "batchesIntro")}</p>
+
+      <section className="card flex flex-wrap gap-5">
+        <a href={`/admin/events/${ev.id}/ticket-preview`} target="_blank" rel="noopener" className="block shrink-0 overflow-hidden rounded-xl border border-line" title={t(lang, "openFullSize")}>
+          <Image src={`/admin/events/${ev.id}/ticket-preview`} alt={t(lang, "ticketTemplate")} width={216} height={384} unoptimized />
+        </a>
+        <div className="min-w-56 flex-1 space-y-3">
+          <h2 className="font-semibold">{t(lang, "ticketTemplate")}</h2>
+          <p className="text-sm text-muted">{t(lang, "tplHelp")}</p>
+          <ol className="space-y-2 text-sm">
+            {[
+              [kinds.has("poster") || kinds.has("banner"), "tplPoster"],
+              [kinds.has("sponsor"), "tplSponsors"],
+            ].map(([ok, k]) => (
+              <li key={k as string} className="flex items-center gap-2">
+                <span className={`pill ${ok ? "pill-green" : "pill-amber"}`}>{ok ? "✓" : "!"}</span>
+                <span className="font-medium">{t(lang, k as "tplPoster")}</span>
+                {!ok && (
+                  <Link href={`/admin/events/${ev.id}/media`} className="text-brand underline">
+                    {t(lang, "tplUpload")}
+                  </Link>
+                )}
+              </li>
+            ))}
+            <li className="flex items-center gap-2">
+              <span className="pill">#</span>
+              <span className="font-medium">{t(lang, "tplNumbers")}</span>
+            </li>
+          </ol>
+          <a href={`/admin/events/${ev.id}/ticket-preview`} target="_blank" rel="noopener" className="btn btn-sm">
+            {t(lang, "openFullSize")}
+          </a>
+        </div>
+      </section>
 
       {edit && (
         <form action={generateBatch} className="card grid gap-3 sm:grid-cols-2">

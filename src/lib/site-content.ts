@@ -1,7 +1,7 @@
 import type { Lang } from "@/lib/i18n";
 
 const en = {
-  nav: { home: "Home", premieres: "Premieres", info: "Information", about: "About", signIn: "Sign in", menu: "Menu" },
+  nav: { home: "Home", premieres: "Premieres", info: "Information", about: "About", signIn: "Sign in", dashboard: "Dashboard", menu: "Menu" },
   footer: {
     blurb: "Invitation-only tickets for film premieres. Signed QR passes, one scan at the door.",
     explore: "Explore",
@@ -112,7 +112,7 @@ const en = {
 type Content = typeof en;
 
 const ar: Content = {
-  nav: { home: "الرئيسية", premieres: "العروض الأولى", info: "معلومات", about: "من نحن", signIn: "الدخول", menu: "القائمة" },
+  nav: { home: "الرئيسية", premieres: "العروض الأولى", info: "معلومات", about: "من نحن", signIn: "الدخول", dashboard: "لوحة التحكم", menu: "القائمة" },
   footer: {
     blurb: "تذاكر بالدعوة فقط للعروض الأولى للأفلام. رمز QR موقّع، ومسح واحد عند الباب.",
     explore: "تصفّح",

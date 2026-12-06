@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getLang } from "@/lib/server";
+import { getLang, hasStaffSession } from "@/lib/server";
 import { content } from "@/lib/site-content";
 import { PageHero } from "@/components/site";
 
@@ -9,10 +9,11 @@ export const metadata: Metadata = { title: "Sign in · PassMaster" };
 export default async function AccessPage() {
   const lang = await getLang();
   const a = content(lang).access;
+  const signedIn = await hasStaffSession();
   const cards = [
     { id: "guest", icon: "🎟️", title: a.guestTitle, text: a.guestText, hint: a.guestHint },
     { id: "sponsor", icon: "🤝", title: a.sponsorTitle, text: a.sponsorText, hint: a.sponsorHint },
-    { id: "staff", icon: "🗂️", title: a.staffTitle, text: a.staffText, href: "/login", cta: a.staffCta },
+    { id: "staff", icon: "🗂️", title: a.staffTitle, text: a.staffText, href: signedIn ? "/admin" : "/login", cta: signedIn ? content(lang).nav.dashboard : a.staffCta },
     { id: "door", icon: "📱", title: a.doorTitle, text: a.doorText, href: "/scan/join", cta: a.doorCta },
   ];
   return (

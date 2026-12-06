@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getLang } from "@/lib/server";
+import { getLang, hasStaffSession } from "@/lib/server";
 import { content } from "@/lib/site-content";
 import { Logo } from "@/components/brand";
 import { LangToggle } from "@/components/server";
@@ -8,6 +8,8 @@ import { NavLinks } from "@/components/site-client";
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const lang = await getLang();
   const c = content(lang);
+  // signed-in staff get a straight link to their dashboard
+  const account: [string, string] = (await hasStaffSession()) ? ["/admin", c.nav.dashboard] : ["/access", c.nav.signIn];
   const nav: [string, string][] = [
     ["/", c.nav.home],
     ["/premieres", c.nav.premieres],
@@ -26,8 +28,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
           </nav>
           <div className="ms-auto flex items-center gap-2">
             <LangToggle lang={lang} className="btn btn-sm btn-ghost" />
-            <Link href="/access" className="btn btn-sm btn-primary hidden sm:inline-flex">
-              {c.nav.signIn}
+            <Link href={account[0]} className="btn btn-sm btn-primary hidden sm:inline-flex">
+              {account[1]}
             </Link>
             <details className="relative md:hidden">
               <summary className="btn btn-sm btn-ghost list-none cursor-pointer" aria-label={c.nav.menu}>
@@ -36,7 +38,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
                 </svg>
               </summary>
               <div className="absolute end-0 mt-2 w-56 rounded-xl border border-white/10 bg-[#141419] p-2 shadow-2xl flex flex-col">
-                <NavLinks items={[...nav, ["/access", c.nav.signIn]]} className="rounded-lg px-3 py-2 hover:bg-white/5" />
+                <NavLinks items={[...nav, account]} className="rounded-lg px-3 py-2 hover:bg-white/5" />
               </div>
             </details>
           </div>

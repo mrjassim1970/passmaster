@@ -26,6 +26,16 @@ export async function proxy(request: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
+  // Already signed in: skip the sign-in form and go straight to the dashboard
+  // (but not when /admin sent us here with an error, e.g. an account with no access, to avoid a loop).
+  if (data.user && request.nextUrl.pathname === "/login" && !request.nextUrl.searchParams.has("err")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin";
+    url.search = "";
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
   return response;
 }
 

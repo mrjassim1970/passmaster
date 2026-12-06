@@ -96,92 +96,84 @@ function when(iso: string | null, tz: string) {
   return { date: date.replace(/,/g, "").toUpperCase(), time };
 }
 
-/** Renders one portrait ticket (1080×1920 PNG): poster, film logo, seat, QR, serial and sponsor logos. */
-export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Assets): Promise<ImageResponse> {
-  const qr = await QRCode.toDataURL(qrString(ev, t), { errorCorrectionLevel: "Q", margin: 2, width: 420, color: { dark: "#000000", light: "#ffffff" } });
+/*
+ * The fixed ticket template (1080×1920 PNG). Every ticket uses the same spots:
+ *   0–860      poster (from the Images tab), with ADMIT ONE and the ticket number on top
+ *   750–990    film logo or title, date · time, venue
+ *   1020–1460  QR code
+ *   1480–1690  seat (or ticket number for open seating) right under the QR, hall, reference
+ *   1710–1920  sponsor logos (from the Images tab)
+ */
+export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Assets, opts: { sample?: boolean } = {}): Promise<ImageResponse> {
+  const qr = await QRCode.toDataURL(qrString(ev, t), { errorCorrectionLevel: "Q", margin: 2, width: 400, color: { dark: "#000000", light: "#ffffff" } });
   const { date, time } = when(t.screenings?.starts_at ?? ev.starts_at, ev.time_zone);
   const seated = t.screenings?.seating_mode !== "free" && t.seats;
   const title = ev.movie_title || ev.name;
-  const hallNo = (t.screenings?.name ?? "").replace(/^hall\s*/i, "") || "—";
-  const void_ = t.status === "cancelled";
+  const hall = t.screenings?.name?.toUpperCase() || "HALL";
+  const stamp = opts.sample ? "SAMPLE" : t.status === "cancelled" ? "VOID" : null;
+  const number = t.serial != null ? pad3(t.serial) : null;
 
-  const label = (s: string) => <div style={{ display: "flex", fontSize: 24, letterSpacing: 4, color: "rgba(255,255,255,0.55)", fontWeight: 600 }}>{s}</div>;
-  const cell = (head: string, value: string, width: number, gold: boolean) => (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width, height: 186 }}>
-      {label(head)}
-      <div style={{ display: "flex", fontSize: gold ? 76 : 56, fontWeight: 800, marginTop: 4, color: gold ? GOLD : "#fff" }}>{value}</div>
-    </div>
-  );
+  const big = seated ? `SEAT ${t.seats!.label}` : number ? `Nº ${number}` : "OPEN SEATING";
+  const small = seated ? `${hall}  ·  ROW ${t.seats!.row}${number ? `  ·  Nº ${number}` : ""}` : `${hall}  ·  OPEN SEATING`;
 
   return new ImageResponse(
     (
       <div style={{ width: TICKET_W, height: TICKET_H, display: "flex", flexDirection: "column", background: "#0b0b0f", color: "#fff", fontFamily: "Inter", position: "relative" }}>
-        {/* Poster */}
+        {/* 1. Poster */}
         <div style={{ width: TICKET_W, height: POSTER_H, display: "flex", position: "relative", background: `linear-gradient(160deg, #fbe08a, ${GOLD} 45%, #6b4a0c)` }}>
           {assets.poster ? (
             <img src={assets.poster} width={TICKET_W} height={POSTER_H} style={{ objectFit: "cover" }} />
           ) : (
-            <div style={{ display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center", padding: 80, fontSize: 96, fontWeight: 800, color: "#0b0b0f", textAlign: "center" }}>
-              {title}
+            <div style={{ display: "flex", width: TICKET_W, height: POSTER_H, alignItems: "center", justifyContent: "center", padding: 80, fontSize: 40, fontWeight: 600, color: "rgba(11,11,15,0.55)", letterSpacing: 4 }}>
+              POSTER
             </div>
           )}
-          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 360, display: "flex", background: "linear-gradient(to bottom, rgba(11,11,15,0), #0b0b0f)" }} />
+          <div style={{ position: "absolute", left: 0, top: POSTER_H - 320, width: TICKET_W, height: 320, display: "flex", background: "linear-gradient(to bottom, rgba(11,11,15,0), #0b0b0f)" }} />
           <div style={{ position: "absolute", top: 40, left: 48, display: "flex", padding: "10px 22px", borderRadius: 999, background: "rgba(11,11,15,0.75)", border: `2px solid ${GOLD}`, color: GOLD, fontSize: 26, fontWeight: 800, letterSpacing: 4 }}>
             ADMIT ONE
           </div>
-          {t.serial != null && (
+          {number ? (
             <div style={{ position: "absolute", top: 40, right: 48, display: "flex", padding: "10px 22px", borderRadius: 999, background: "rgba(11,11,15,0.75)", color: "#fff", fontSize: 30, fontWeight: 800, letterSpacing: 2 }}>
-              {`Nº ${pad3(t.serial)}`}
+              {`Nº ${number}`}
             </div>
-          )}
+          ) : null}
         </div>
 
-
-        {/* Title + when/where */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: TICKET_W, height: 300, marginTop: -120, paddingLeft: 60, paddingRight: 60 }}>
+        {/* 2. Film, date and time, venue */}
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", width: TICKET_W, height: 240, marginTop: -110, paddingLeft: 60, paddingRight: 60 }}>
           {assets.logo ? (
-            <img src={assets.logo.src} width={fit(assets.logo, 720, 180).w} height={fit(assets.logo, 720, 180).h} />
+            <img src={assets.logo.src} width={fit(assets.logo, 760, 120).w} height={fit(assets.logo, 760, 120).h} />
           ) : (
-            <div style={{ display: "flex", fontSize: 64, fontWeight: 800, lineHeight: 1.05, textAlign: "center" }}>{title}</div>
+            <div style={{ display: "flex", fontSize: 56, fontWeight: 800, lineHeight: 1.05, textAlign: "center" }}>{title}</div>
           )}
-          <div style={{ display: "flex", marginTop: 22, fontSize: 34, fontWeight: 600, color: GOLD, letterSpacing: 2 }}>{`${date}${time ? `  ·  ${time}` : ""}`}</div>
-          {ev.venue ? <div style={{ display: "flex", marginTop: 8, fontSize: 30, color: "rgba(255,255,255,0.75)" }}>{ev.venue}</div> : null}
+          <div style={{ display: "flex", marginTop: 16, fontSize: 40, fontWeight: 800, color: GOLD, letterSpacing: 2 }}>{`${date}${time ? `  ·  ${time}` : ""}`}</div>
+          {ev.venue ? <div style={{ display: "flex", marginTop: 6, fontSize: 28, color: "rgba(255,255,255,0.75)" }}>{ev.venue}</div> : null}
         </div>
 
-        {/* Hall / Row / Seat */}
-        <div style={{ display: "flex", flexDirection: "row", width: 960, height: 190, marginTop: 30, marginLeft: 60, borderRadius: 28, border: "2px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.05)" }}>
-          {cell("HALL", hallNo, 300, false)}
-          <div style={{ width: 2, height: 186, display: "flex", background: "rgba(255,255,255,0.14)" }} />
-          {seated ? cell("ROW", t.seats!.row, 300, false) : cell("SEATING", "Open", 300, false)}
-          <div style={{ width: 2, height: 186, display: "flex", background: "rgba(255,255,255,0.14)" }} />
-          {seated ? cell("SEAT", t.seats!.label, 352, true) : cell("NO.", t.serial != null ? pad3(t.serial) : "—", 352, true)}
-        </div>
-
-        {/* QR + reference */}
-        <div style={{ display: "flex", flexDirection: "row", alignItems: "center", width: 960, height: 370, marginTop: 36, marginLeft: 60 }}>
-          <div style={{ display: "flex", width: 358, height: 358, padding: 14, background: "#fff", borderRadius: 24, position: "relative" }}>
-            <img src={qr} width={330} height={330} />
-            {void_ ? (
-              <div style={{ position: "absolute", top: 0, left: 0, width: 358, height: 358, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.85)", color: "#b91c1c", fontSize: 56, fontWeight: 800, borderRadius: 24 }}>
-                VOID
+        {/* 3. QR code */}
+        <div style={{ display: "flex", justifyContent: "center", width: TICKET_W, marginTop: 30 }}>
+          <div style={{ display: "flex", width: 440, height: 440, padding: 20, background: "#fff", borderRadius: 28, position: "relative" }}>
+            <img src={qr} width={400} height={400} />
+            {stamp ? (
+              <div style={{ position: "absolute", top: 0, left: 0, width: 440, height: 440, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.8)", color: "#b91c1c", fontSize: 64, fontWeight: 800, letterSpacing: 6, borderRadius: 28 }}>
+                {stamp}
               </div>
             ) : null}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", width: 562, marginLeft: 40 }}>
-            {label("TICKET")}
-            <div style={{ display: "flex", fontSize: 40, fontWeight: 800, marginTop: 6, letterSpacing: 1 }}>{t.reference}</div>
-            <div style={{ display: "flex", marginTop: 26, fontSize: 26, lineHeight: 1.35, color: "rgba(255,255,255,0.7)" }}>
-              Show this QR code at the door. Each ticket admits one person once.
-            </div>
-            <div style={{ display: "flex", marginTop: 18, fontSize: 24, fontWeight: 800, letterSpacing: 3, color: GOLD }}>INVITATION ONLY · NOT FOR SALE</div>
-          </div>
         </div>
 
-        {/* Sponsors */}
+        {/* 4. Seat (or number) right under the QR */}
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: TICKET_W, height: 210, marginTop: 20 }}>
+          <div style={{ display: "flex", fontSize: 96, fontWeight: 800, color: GOLD, letterSpacing: 2, lineHeight: 1 }}>{big}</div>
+          <div style={{ display: "flex", marginTop: 14, fontSize: 30, fontWeight: 600, letterSpacing: 3, color: "#fff" }}>{small}</div>
+          <div style={{ display: "flex", marginTop: 12, fontSize: 22, letterSpacing: 3, color: "rgba(255,255,255,0.5)" }}>{`${t.reference}  ·  INVITATION ONLY  ·  NOT FOR SALE`}</div>
+        </div>
+
+        {/* 5. Sponsor logos */}
         <div style={{ position: "absolute", left: 0, top: TICKET_H - 210, width: TICKET_W, height: 210, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#ffffff", color: "#16161a" }}>
-          {assets.sponsors.length ? (
-            <div style={{ display: "flex", width: 1000, fontSize: 20, letterSpacing: 4, fontWeight: 600, color: "#6b7280", justifyContent: "center" }}>IN PARTNERSHIP WITH</div>
-          ) : null}
+          <div style={{ display: "flex", width: 1000, fontSize: 20, letterSpacing: 4, fontWeight: 600, color: "#6b7280", justifyContent: "center" }}>
+            {assets.sponsors.length ? "IN PARTNERSHIP WITH" : opts.sample ? "SPONSOR LOGOS" : ""}
+          </div>
           {assets.sponsors.length ? (
             <div style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", width: 1000, height: 100, marginTop: 18 }}>
               {assets.sponsors.map((s, i) => {
@@ -190,7 +182,7 @@ export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Asset
               })}
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "row", fontSize: 34, fontWeight: 800 }}>
+            <div style={{ display: "flex", flexDirection: "row", fontSize: 34, fontWeight: 800, marginTop: 10 }}>
               <span>Pass</span>
               <span style={{ color: "#c8921c" }}>Master</span>
             </div>

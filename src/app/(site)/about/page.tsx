@@ -33,8 +33,7 @@ export default async function AboutPage() {
             <h2 className="text-2xl font-bold">{c.about.brandTitle}</h2>
             <p className="text-white/70">{c.about.brandText}</p>
             <div className="flex flex-wrap items-center gap-6 pt-2">
-              <Logo lang="en" size={44} />
-              <Logo lang="ar" size={44} />
+              <Logo size={44} />
             </div>
           </div>
           <div className="rounded-3xl bg-gradient-to-br from-[#fff8e6] to-[#f1e2b8] p-8">

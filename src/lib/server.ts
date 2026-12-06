@@ -91,3 +91,8 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
 export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://passmaster.me").replace(/\/$/, "");
 }
+
+/** True when the browser holds a staff sign-in cookie. Only for showing "Dashboard" instead of "Sign in"; access is still checked on every admin page. */
+export async function hasStaffSession(): Promise<boolean> {
+  return (await cookies()).getAll().some((c) => /^sb-.+-auth-token(.d+)?$/.test(c.name) && c.value.length > 0);
+}

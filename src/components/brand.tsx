@@ -32,9 +32,8 @@ export function Mark({ size = 40, className = "", title }: { size?: number; clas
   );
 }
 
-/** Mark + wordmark. tone="light" for dark backgrounds, "dark" for light backgrounds. */
+/** The PassMaster wordmark. It is a brand name, so it stays in English (and left-to-right) in Arabic too. */
 export function Logo({
-  lang = "en",
   tone = "light",
   size = 34,
   className = "",
@@ -44,15 +43,12 @@ export function Logo({
   size?: number;
   className?: string;
 }) {
-  const first = lang === "ar" ? "باس" : "Pass";
-  const second = lang === "ar" ? "ماستر" : "Master";
   return (
-    <span className={`inline-flex items-center gap-2 font-bold tracking-tight ${className}`} style={{ fontSize: size * 0.62 }}>
+    <span dir="ltr" className={`inline-flex items-center gap-2 font-bold tracking-tight ${className}`} style={{ fontSize: size * 0.62 }}>
       <Mark size={size} />
       <span className="leading-none">
-        <span className={tone === "light" ? "text-white" : "text-[#0b0b0f]"}>{first}</span>
-        {lang === "ar" && " "}
-        <span className="text-gold">{second}</span>
+        <span className={tone === "light" ? "text-white" : "text-[#0b0b0f]"}>Pass</span>
+        <span className="text-gold">Master</span>
       </span>
     </span>
   );
