@@ -1,5 +1,7 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "@/lib/supabase";
+import { EMPTY_MEDIA, groupMedia, type EventMedia, type MediaItem } from "@/lib/media";
 
 export type PublicEvent = {
   id: string;
@@ -13,12 +15,13 @@ export type PublicEvent = {
   notes: string | null;
   notes_ar: string | null;
   doors_open: string | null;
+  media: EventMedia;
 };
 
 const COLS = "id,name,movie_title,venue,address,map_url,starts_at,time_zone,notes,notes_ar";
 
 /** Active events that have not finished yet (kept on show until 12 hours after the start). Public fields only. */
-export async function upcomingEvents(limit = 6): Promise<PublicEvent[]> {
+export const upcomingEvents = cache(async function upcomingEvents(limit = 6): Promise<PublicEvent[]> {
   // The public site must render even if the database is unreachable.
   try {
     return await loadUpcoming(limit);
@@ -26,7 +29,7 @@ export async function upcomingEvents(limit = 6): Promise<PublicEvent[]> {
     console.error("[site] upcomingEvents failed", e instanceof Error ? e.message : e);
     return [];
   }
-}
+});
 
 async function loadUpcoming(limit: number): Promise<PublicEvent[]> {
   const since = new Date(Date.now() - 12 * 3600_000).toISOString();
@@ -37,7 +40,7 @@ async function loadUpcoming(limit: number): Promise<PublicEvent[]> {
     .gte("starts_at", since)
     .order("starts_at", { ascending: true })
     .limit(limit);
-  const events = (data ?? []) as Omit<PublicEvent, "doors_open">[];
+  const events = (data ?? []) as Omit<PublicEvent, "doors_open" | "media">[];
   if (!events.length) return [];
   const { data: sc } = await db()
     .from("screenings")
@@ -47,7 +50,17 @@ async function loadUpcoming(limit: number): Promise<PublicEvent[]> {
     .order("doors_open", { ascending: true });
   const doors = new Map<string, string>();
   for (const s of (sc ?? []) as { event_id: string; doors_open: string }[]) if (!doors.has(s.event_id)) doors.set(s.event_id, s.doors_open);
-  return events.map((e) => ({ ...e, doors_open: doors.get(e.id) ?? null }));
+  const { data: md } = await db()
+    .from("event_media")
+    .select("id,event_id,kind,path,width,height,caption,sort")
+    .in("event_id", events.map((e) => e.id));
+  const byEvent = new Map<string, MediaItem[]>();
+  for (const m of (md ?? []) as (MediaItem & { event_id: string })[]) byEvent.set(m.event_id, [...(byEvent.get(m.event_id) ?? []), m]);
+  return events.map((e) => ({
+    ...e,
+    doors_open: doors.get(e.id) ?? null,
+    media: byEvent.has(e.id) ? groupMedia(byEvent.get(e.id)!) : EMPTY_MEDIA,
+  }));
 }
 
 export async function nextEvent(): Promise<PublicEvent | null> {
@@ -62,5 +75,15 @@ export function safeUrl(u: string | null): string | null {
     return p.protocol === "https:" || p.protocol === "http:" ? p.toString() : null;
   } catch {
     return null;
+  }
+}
+
+/** All images of one event, grouped by kind. Never throws (pages must render without images). */
+export async function eventMedia(eventId: string): Promise<EventMedia> {
+  try {
+    const { data } = await db().from("event_media").select("id,kind,path,width,height,caption,sort").eq("event_id", eventId);
+    return groupMedia((data ?? []) as MediaItem[]);
+  } catch {
+    return EMPTY_MEDIA;
   }
 }

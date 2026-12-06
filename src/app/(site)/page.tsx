@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
+import { EMPTY_MEDIA, mediaUrl } from "@/lib/media";
 import { getLang } from "@/lib/server";
 import { content } from "@/lib/site-content";
 import { nextEvent } from "@/lib/site";
@@ -7,11 +10,32 @@ import { Mark } from "@/components/brand";
 import { AuthLinkForwarder } from "@/components/client";
 import { Countdown } from "@/components/site-client";
 
+/** Link previews (WhatsApp etc.) show the next premiere's banner, or its poster. */
+export async function generateMetadata(): Promise<Metadata> {
+  const ev = await nextEvent();
+  const img = ev?.media.banner ?? ev?.media.poster;
+  const title = ev ? `${ev.movie_title || ev.name} · PassMaster` : "PassMaster";
+  const description = "Guest tickets for film premieres";
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      siteName: "PassMaster",
+      type: "website",
+      ...(img && { images: [{ url: mediaUrl(img.path), width: img.width ?? undefined, height: img.height ?? undefined }] }),
+    },
+    twitter: { card: img ? "summary_large_image" : "summary", title, description },
+  };
+}
+
 export default async function Home() {
   const lang = await getLang();
   const c = content(lang);
   const ev = await nextEvent();
   const title = ev?.movie_title || ev?.name;
+  const media = ev?.media ?? EMPTY_MEDIA;
 
   return (
     <main>
@@ -19,11 +43,33 @@ export default async function Home() {
 
       {/* Hero: the next premiere */}
       <section className="spotlights relative overflow-hidden">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-[1.15fr_1fr] md:py-24">
+        {media.banner && (
+          <>
+            <Image src={mediaUrl(media.banner.path)} alt="" fill preload sizes="100vw" className="object-cover opacity-40" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0f] via-[#0b0b0f]/70 to-[#0b0b0f]/30" aria-hidden />
+          </>
+        )}
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-[1.15fr_1fr] md:py-24">
           <div className="space-y-6">
             <div className="site-eyebrow">{ev ? c.home.nextPremiere : c.home.invitationOnly}</div>
             <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
-              {ev ? <span className="ltr">{title}</span> : c.home.noEvent}
+              {ev && media.logo ? (
+                <>
+                  <span className="sr-only">{title}</span>
+                  <Image
+                    src={mediaUrl(media.logo.path)}
+                    alt=""
+                    width={media.logo.width ?? 600}
+                    height={media.logo.height ?? 300}
+                    sizes="(min-width: 768px) 520px, 90vw"
+                    className="h-auto max-h-48 w-auto max-w-full"
+                  />
+                </>
+              ) : ev ? (
+                <span className="ltr">{title}</span>
+              ) : (
+                c.home.noEvent
+              )}
             </h1>
             {ev ? (
               <div className="space-y-1 text-lg text-white/75">
@@ -45,7 +91,18 @@ export default async function Home() {
             </div>
           </div>
 
-          {/* Gold admit-one ticket */}
+          {media.poster ? (
+            /* Film poster in a gold frame */
+            <div className="relative mx-auto w-full max-w-xs">
+              <div className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgb(233_180_64/0.35),transparent)] blur-2xl" aria-hidden />
+              <div className="relative rotate-[2deg] rounded-2xl bg-gradient-to-br from-[#fbe08a] via-[#e9b440] to-[#b47b14] p-[3px] shadow-[0_30px_80px_-20px_rgb(233_180_64/0.45)]">
+                <div className="relative aspect-[2/3] overflow-hidden rounded-[13px] bg-[#111116]">
+                  <Image src={mediaUrl(media.poster.path)} alt={title ?? ""} fill preload sizes="(min-width: 768px) 320px, 80vw" className="object-cover" />
+                </div>
+              </div>
+            </div>
+          ) : (
+          /* Gold admit-one ticket */
           <div className="relative mx-auto w-full max-w-md">
             <div className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgb(233_180_64/0.35),transparent)] blur-2xl" aria-hidden />
             <div className="relative rotate-[-4deg] rounded-2xl bg-gradient-to-br from-[#fbe08a] via-[#e9b440] to-[#b47b14] p-[2px] shadow-[0_30px_80px_-20px_rgb(233_180_64/0.45)]">
@@ -81,8 +138,42 @@ export default async function Home() {
               </div>
             </div>
           </div>
+          )}
         </div>
       </section>
+
+      {/* Sponsors */}
+      {media.sponsors.length > 0 && (
+        <section className="border-y border-white/10 bg-white/[0.02]">
+          <div className="mx-auto max-w-6xl px-5 py-10">
+            <div className="site-eyebrow mb-6 text-center">{c.home.sponsorsTitle}</div>
+            <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
+              {media.sponsors.map((s) => (
+                <li key={s.id} className="relative h-14 w-36" title={s.caption ?? undefined}>
+                  <Image src={mediaUrl(s.path)} alt={s.caption ?? ""} fill sizes="144px" className="object-contain" />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* Gallery */}
+      {media.gallery.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 pt-20">
+          <h2 className="mb-8 text-3xl font-bold">{c.home.galleryTitle}</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            {media.gallery.map((g) => (
+              <figure key={g.id} className="space-y-2">
+                <div className="relative aspect-video overflow-hidden rounded-xl border border-white/10">
+                  <Image src={mediaUrl(g.path)} alt={g.caption ?? ""} fill sizes="(min-width: 768px) 380px, 50vw" className="object-cover" />
+                </div>
+                {g.caption && <figcaption className="text-sm text-white/60">{g.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* How it works */}
       <section className="mx-auto max-w-6xl px-5 py-20">

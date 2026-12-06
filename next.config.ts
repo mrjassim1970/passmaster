@@ -8,6 +8,11 @@ const security = [
 ];
 
 const nextConfig: NextConfig = {
+  images: {
+    // event images uploaded by organizers (public bucket "event-media" in the PassMaster Supabase project)
+    remotePatterns: [new URL("https://ptfkxqntjxvnzsfblovg.supabase.co/storage/v1/object/public/event-media/**")],
+    formats: ["image/avif", "image/webp"],
+  },
   turbopack: {
     rules: {
       "*.css": {

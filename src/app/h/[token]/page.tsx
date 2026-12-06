@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import { mediaUrl } from "@/lib/media";
+import { eventMedia } from "@/lib/site";
 import { db } from "@/lib/supabase";
 import { clientIp, getLang, hasLangCookie, rateLimit, type EventRow } from "@/lib/server";
 import { dir, t, type Key } from "@/lib/i18n";
@@ -34,7 +37,9 @@ export default async function HostPage({ params, searchParams }: PageProps<"/h/[
   const used = guests.reduce((a, g) => a + g.quantity, 0);
   const left = host.quota - used;
   const open = ev.status === "active" && ev.hosts_can_edit;
-  const flashKey = (v: unknown) => (typeof v === "string" && v ? `k:${v}` : undefined);
+  const media = await eventMedia(ev.id);
+  const hero = media.banner ?? media.poster;
+  const flashKey =(v: unknown) => (typeof v === "string" && v ? `k:${v}` : undefined);
 
   return (
     <main dir={dir(lang)} lang={lang} className="flex-1">
@@ -45,6 +50,11 @@ export default async function HostPage({ params, searchParams }: PageProps<"/h/[
           </span>
           <LangToggle lang={lang} />
         </div>
+        {hero && (
+          <div className="relative aspect-[21/9] overflow-hidden rounded-2xl">
+            <Image src={mediaUrl(hero.path)} alt="" fill preload sizes="672px" className="object-cover" />
+          </div>
+        )}
         <div className="card">
           <h1 className="text-xl font-bold">{ev.name}</h1>
           <p className="text-sm text-muted">

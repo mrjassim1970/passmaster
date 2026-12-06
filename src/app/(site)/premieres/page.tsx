@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
+import { mediaUrl } from "@/lib/media";
 import { getLang } from "@/lib/server";
 import { content } from "@/lib/site-content";
 import { upcomingEvents } from "@/lib/site";
@@ -26,9 +28,15 @@ export default async function PremieresPage() {
           <div className="grid gap-5 md:grid-cols-2">
             {events.map((e) => (
               <Link key={e.id} href="/info" className="site-card group flex gap-5 transition hover:border-gold/50">
-                <div className="flex w-20 shrink-0 flex-col items-center justify-center rounded-xl bg-gold/10 py-3 text-gold">
-                  <DateBadge iso={e.starts_at} tz={e.time_zone} lang={lang} />
-                </div>
+                {e.media.poster ? (
+                  <div className="relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-xl border border-gold/30">
+                    <Image src={mediaUrl(e.media.poster.path)} alt="" fill sizes="96px" className="object-cover" />
+                  </div>
+                ) : (
+                  <div className="flex w-20 shrink-0 flex-col items-center justify-center rounded-xl bg-gold/10 py-3 text-gold">
+                    <DateBadge iso={e.starts_at} tz={e.time_zone} lang={lang} />
+                  </div>
+                )}
                 <div className="space-y-1">
                   <div className="text-xl font-semibold group-hover:text-gold ltr">{e.movie_title || e.name}</div>
                   {e.movie_title && e.name !== e.movie_title && <div className="text-sm text-white/70">{e.name}</div>}

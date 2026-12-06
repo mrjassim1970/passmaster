@@ -14,6 +14,8 @@ const en = {
   },
   home: {
     nextPremiere: "Next premiere",
+    sponsorsTitle: "With thanks to our partners",
+    galleryTitle: "From the film",
     noEvent: "Premiere nights, done properly",
     noEventSub: "Personal invitations, signed tickets and a fast, friendly door.",
     invitationOnly: "By invitation only",
@@ -123,6 +125,8 @@ const ar: Content = {
   },
   home: {
     nextPremiere: "العرض الأول القادم",
+    sponsorsTitle: "شكراً لشركائنا",
+    galleryTitle: "من الفيلم",
     noEvent: "ليالي العروض الأولى كما يجب",
     noEventSub: "دعوات شخصية، تذاكر موقّعة، ودخول سريع وودود.",
     invitationOnly: "بالدعوة فقط",

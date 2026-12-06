@@ -6,6 +6,7 @@ import { fmt } from "@/lib/time";
 const tabs: [string, Key][] = [
   ["", "overview"],
   ["/guests", "guests"],
+  ["/media", "media"],
   ["/hosts", "sponsors"],
   ["/seats", "seats"],
   ["/gates", "gates"],

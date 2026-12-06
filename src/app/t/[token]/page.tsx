@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import { mediaUrl } from "@/lib/media";
+import { eventMedia } from "@/lib/site";
 import { db } from "@/lib/supabase";
 import { clientIp, getLang, hasLangCookie, rateLimit, type EventRow } from "@/lib/server";
 import { dir, t } from "@/lib/i18n";
@@ -29,6 +32,8 @@ export default async function GuestTicketPage({ params }: PageProps<"/t/[token]"
   const tickets = ((await db().from("tickets").select("*, seats(label, zone), screenings(name, starts_at, seating_mode)").eq("guest_id", guest.id).order("idx")).data ?? []) as T[];
   const shown = tickets.filter((x) => x.status !== "cancelled" || tickets.every((y) => y.status === "cancelled"));
   const notes = lang === "ar" ? ev.notes_ar || ev.notes : ev.notes || ev.notes_ar;
+  const media = await eventMedia(ev.id);
+  const hero = media.banner ?? media.poster;
 
   const cards = await Promise.all(
     shown.map(async (tk) => ({ tk, svg: tk.status === "cancelled" || ev.status === "closed" ? null : await qrSvg(qrString(ev, tk)) })),
@@ -44,6 +49,16 @@ export default async function GuestTicketPage({ params }: PageProps<"/t/[token]"
           </span>
           <LangToggle lang={lang} />
         </div>
+        {hero && (
+          <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10">
+            <Image src={mediaUrl(hero.path)} alt="" fill preload sizes="448px" className="object-cover" />
+            {media.logo && (
+              <div className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/80 to-transparent p-3 pt-10">
+                <Image src={mediaUrl(media.logo.path)} alt="" width={media.logo.width ?? 600} height={media.logo.height ?? 300} sizes="240px" className="h-auto max-h-20 w-auto max-w-[70%]" />
+              </div>
+            )}
+          </div>
+        )}
         <div>
           <h1 className="text-2xl font-bold">{ev.name}</h1>
           <p className="text-white/70 text-sm">

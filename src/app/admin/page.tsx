@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Image from "next/image";
+import { mediaUrl } from "@/lib/media";
 import { db, must } from "@/lib/supabase";
 import { canSeeEvent, getLang, requireMember, type EventRow } from "@/lib/server";
 import { t } from "@/lib/i18n";
@@ -13,6 +15,10 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const events = (must(await db().from("events").select("id,name,code,movie_title,venue,starts_at,status,time_zone").eq("org_id", m.orgId).order("starts_at", { ascending: false })) as EventRow[]).filter(
     (e) => canSeeEvent(m, e.id),
   );
+  const posterRows = events.length
+    ? ((await db().from("event_media").select("event_id,path").eq("kind", "poster").in("event_id", events.map((e) => e.id))).data ?? [])
+    : [];
+  const posters = new Map((posterRows as { event_id: string; path: string }[]).map((p) => [p.event_id, p.path]));
   const canCreate = m.role === "org_admin" || (m.role === "event_manager" && m.eventIds === null);
   return (
     <div className="space-y-6">
@@ -22,6 +28,11 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
         {events.length === 0 && <p className="text-muted">{t(lang, "emptyList")}</p>}
         {events.map((e) => (
           <Link key={e.id} href={`/admin/events/${e.id}`} className="card flex items-center gap-4 hover:border-brand">
+            {posters.get(e.id) && (
+              <span className="relative h-14 w-10 shrink-0 overflow-hidden rounded">
+                <Image src={mediaUrl(posters.get(e.id)!)} alt="" fill sizes="40px" className="object-cover" />
+              </span>
+            )}
             <span className="pill ltr">{e.code}</span>
             <span className="font-semibold">{e.name}</span>
             <span className="text-muted text-sm">{e.venue}</span>
@@ -48,6 +59,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           <Field label={t(lang, "startsAt")}>
             <input className="input ltr" name="starts_at" type="datetime-local" />
           </Field>
+          <p className="text-sm text-muted sm:col-span-2">{t(lang, "mediaAfterCreate")}</p>
           <div className="flex items-end">
             <button className="btn btn-primary" type="submit">
               {t(lang, "create")}
