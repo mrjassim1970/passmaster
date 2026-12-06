@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getLang } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { Field, Flash, LangToggle } from "@/components/server";
@@ -13,7 +14,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="w-full max-w-sm">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold">
-            <Logo lang={lang} tone="dark" size={36} />
+            <Link href="/" aria-label="PassMaster home"><Logo lang={lang} tone="dark" size={36} /></Link>
           </h1>
           <LangToggle lang={lang} />
         </div>

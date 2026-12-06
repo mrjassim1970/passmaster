@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getLang } from "@/lib/server";
 import { t, type Key } from "@/lib/i18n";
 import { LangToggle } from "@/components/server";
@@ -14,7 +15,7 @@ export default async function JoinPage({ searchParams }: PageProps<"/scan/join">
       <div className="w-full max-w-xs space-y-4">
         <div className="flex items-center justify-between">
           <span className="font-bold text-lg">
-            <Logo lang={lang} tone="light" size={32} />
+            <Link href="/" aria-label="PassMaster home"><Logo lang={lang} tone="light" size={32} /></Link>
           </span>
           <LangToggle lang={lang} />
         </div>

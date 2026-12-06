@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { mediaUrl } from "@/lib/media";
@@ -45,7 +46,7 @@ export default async function GuestTicketPage({ params }: PageProps<"/t/[token]"
       <div className="max-w-md mx-auto p-4 space-y-4">
         <div className="flex items-center justify-between">
           <span className="font-bold">
-            <Logo lang={lang} tone="light" size={30} />
+            <Link href="/" aria-label="PassMaster home"><Logo lang={lang} tone="light" size={30} /></Link>
           </span>
           <LangToggle lang={lang} />
         </div>

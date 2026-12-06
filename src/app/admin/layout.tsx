@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <div className="flex-1 flex flex-col">
       <header className="bg-[#16161a] text-white">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-4">
-          <Link href="/admin" className="font-bold text-lg">
+          <Link href="/" className="font-bold text-lg" aria-label="PassMaster home">
             <Logo lang={lang} tone="light" size={30} />
           </Link>
           <nav className="flex gap-3 text-sm text-white/80">

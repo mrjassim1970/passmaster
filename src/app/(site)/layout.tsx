@@ -48,7 +48,9 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <footer className="border-t border-white/10 bg-[#08080b]">
         <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:grid-cols-2 md:grid-cols-4">
           <div className="md:col-span-2 space-y-3">
-            <Logo lang={lang} size={30} />
+            <Link href="/" aria-label="PassMaster home" className="inline-block">
+              <Logo lang={lang} size={30} />
+            </Link>
             <p className="max-w-sm text-sm text-white/60">{c.footer.blurb}</p>
           </div>
           <div className="space-y-2 text-sm">

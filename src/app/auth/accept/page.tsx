@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getLang } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import AcceptForm from "./AcceptForm";
@@ -12,7 +13,7 @@ export default async function AcceptPage() {
     <main className="flex-1 flex items-center justify-center p-6">
       <div className="w-full max-w-sm">
         <h1 className="text-2xl font-bold mb-6">
-          <Logo lang={lang} tone="dark" size={36} />
+          <Link href="/" aria-label="PassMaster home"><Logo lang={lang} tone="dark" size={36} /></Link>
         </h1>
         <AcceptForm
           text={text}
