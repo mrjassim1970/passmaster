@@ -28,7 +28,7 @@ export type TicketForImage = {
 /** Select string that loads everything a ticket image needs. */
 export const TICKET_IMAGE_COLS = "id, token_version, reference, serial, status, seats(row, number, label), screenings(name, starts_at, seating_mode)";
 
-type Img = { src: string; w: number; h: number };
+type Img = { src: string; w: number; h: number; light?: boolean };
 type Assets = { poster: string | null; logo: Img | null; venue: Img | null; sponsors: { src: string; w: number; h: number }[] };
 
 // ---- fonts (read once) ----
@@ -46,8 +46,22 @@ function loadFonts() {
 }
 
 // ---- images: fetched once per object (paths are immutable) and converted to PNG/JPEG data URIs ----
-const imgCache = new Map<string, Promise<{ src: string; w: number; h: number } | null>>();
-function loadImage(path: string, mode: "cover" | "logo"): Promise<{ src: string; w: number; h: number } | null> {
+const imgCache = new Map<string, Promise<Img | null>>();
+
+/** True when a logo is mostly light/white (made for dark backgrounds), judged on its visible pixels. */
+async function isLight(png: Buffer): Promise<boolean> {
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i < data.length; i += info.channels) {
+    if (data[i + 3] < 128) continue;
+    sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    n++;
+  }
+  return n > 0 && sum / n > 190;
+}
+
+function loadImage(path: string, mode: "cover" | "logo"): Promise<Img | null> {
   const key = `${mode}:${path}`;
   if (!imgCache.has(key)) {
     imgCache.set(
@@ -62,7 +76,7 @@ function loadImage(path: string, mode: "cover" | "logo"): Promise<{ src: string;
               ? sharp(input).rotate().resize(TICKET_W, POSTER_H, { fit: "cover", position: "top" }).jpeg({ quality: 86 })
               : sharp(input).rotate().resize({ height: 240, width: 720, fit: "inside", withoutEnlargement: true }).png();
           const { data, info } = await img.toBuffer({ resolveWithObject: true });
-          return { src: `data:image/${mode === "cover" ? "jpeg" : "png"};base64,${data.toString("base64")}`, w: info.width, h: info.height };
+          return { src: `data:image/${mode === "cover" ? "jpeg" : "png"};base64,${data.toString("base64")}`, w: info.width, h: info.height, light: mode === "logo" ? await isLight(data) : false };
         } catch {
           return null;
         }
@@ -151,8 +165,8 @@ export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Asset
           <div style={{ display: "flex", marginTop: 16, fontSize: 40, fontWeight: 800, color: GOLD, letterSpacing: 2 }}>{`${date}${time ? `  ·  ${time}` : ""}`}</div>
           {assets.venue ? (
             <div style={{ display: "flex", flexDirection: "row", alignItems: "center", marginTop: 14 }}>
-              <div style={{ display: "flex", alignItems: "center", padding: "8px 18px", background: "#ffffff", borderRadius: 14 }}>
-                <img src={assets.venue.src} width={fit(assets.venue, 260, 50).w} height={fit(assets.venue, 260, 50).h} />
+              <div style={{ display: "flex", alignItems: "center", padding: "8px 18px", background: assets.venue.light ? "#16161c" : "#ffffff", border: `2px solid ${assets.venue.light ? GOLD : "#ffffff"}`, borderRadius: 14 }}>
+                <img src={assets.venue.src} width={fit(assets.venue, 260, 60).w} height={fit(assets.venue, 260, 60).h} />
               </div>
               {ev.venue ? <div style={{ display: "flex", marginLeft: 18, fontSize: 28, color: "rgba(255,255,255,0.8)" }}>{ev.venue}</div> : null}
             </div>
