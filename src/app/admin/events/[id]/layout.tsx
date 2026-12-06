@@ -30,7 +30,7 @@ export default async function EventLayout({ children, params }: LayoutProps<"/ad
         </span>
       </div>
       {/* one row of tabs that scrolls sideways on phones instead of wrapping into a block */}
-      <nav className="-mx-3 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-line px-1 sm:mx-0 sm:flex-wrap sm:px-0 print:hidden">
+      <nav className="-mx-3 no-scrollbar flex gap-1 overflow-x-auto whitespace-nowrap border-b border-line px-1 sm:mx-0 sm:flex-wrap sm:px-0 print:hidden">
         {tabs.map(([p, k]) => (
           <Link key={k} href={`/admin/events/${ev.id}${p}`} className="shrink-0 px-3 py-2 text-sm hover:text-brand">
             {t(lang, k)}

@@ -224,4 +224,15 @@ table.list td {
   table.list td {
     padding: 6px;
   }
+  table.list th {
+    white-space: nowrap;
+  }
+}
+
+/* sideways-scrolling menus and tabs: swipeable without a visible bar */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

@@ -17,7 +17,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Link href="/" className="font-bold text-lg shrink-0" aria-label="PassMaster home">
             <Logo lang={lang} tone="light" size={30} />
           </Link>
-          <nav className="order-last -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto whitespace-nowrap px-3 pt-2 text-sm text-white/80 md:order-none md:mx-0 md:w-auto md:gap-3 md:overflow-visible md:p-0">
+          <nav className="order-last -mx-4 flex w-[calc(100%+2rem)] no-scrollbar gap-1 overflow-x-auto whitespace-nowrap px-3 pt-2 text-sm text-white/80 md:order-none md:mx-0 md:w-auto md:gap-3 md:overflow-visible md:p-0">
             {[
               ["/admin", t(lang, "events")],
               ...(canManageVenues(m) ? [["/admin/venues", t(lang, "venuesNav")]] : []),
