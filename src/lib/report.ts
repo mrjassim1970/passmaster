@@ -40,7 +40,7 @@ export type Report = {
 };
 
 /** Read every row of a query, 1000 at a time (the API returns at most 1000 per request). */
-async function all<T>(q: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
+export async function all<T>(q: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await q(from, from + 999);
