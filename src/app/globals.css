@@ -204,3 +204,24 @@ table.list td {
 .site-input[aria-invalid="true"] {
   border-color: #f87171;
 }
+
+/* Phones: inputs at 16px so iOS does not zoom in on tap, roomier tap targets, tighter cards and tables */
+@media (max-width: 639px) {
+  .input {
+    font-size: 16px;
+  }
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .card {
+    padding: 12px;
+  }
+  table.list {
+    font-size: 13px;
+  }
+  table.list th,
+  table.list td {
+    padding: 6px;
+  }
+}

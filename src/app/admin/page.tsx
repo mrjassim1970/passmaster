@@ -29,21 +29,27 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
       <div className="grid gap-3">
         {events.length === 0 && <p className="text-muted">{t(lang, "emptyList")}</p>}
         {events.map((e) => (
-          <div key={e.id} className="card flex flex-wrap items-center gap-3 hover:border-brand">
-            <Link href={`/admin/events/${e.id}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-4">
-            {posters.get(e.id) && (
-              <span className="relative h-14 w-10 shrink-0 overflow-hidden rounded">
-                <Image src={mediaUrl(posters.get(e.id)!)} alt="" fill sizes="40px" className="object-cover" />
+          <div key={e.id} className="card flex flex-col gap-3 hover:border-brand sm:flex-row sm:items-center">
+            <Link href={`/admin/events/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+              {posters.get(e.id) && (
+                <span className="relative h-16 w-11 shrink-0 overflow-hidden rounded">
+                  <Image src={mediaUrl(posters.get(e.id)!)} alt="" fill sizes="44px" className="object-cover" />
+                </span>
+              )}
+              <span className="min-w-0 flex-1 space-y-1">
+                <span className="block font-semibold leading-snug">{e.name}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                  <span className="pill ltr">{e.code}</span>
+                  <span className={`pill ${e.status === "active" ? "pill-green" : ""}`}>{t(lang, e.status)}</span>
+                  <span>{fmt(e.starts_at, e.time_zone, lang)}</span>
+                </span>
+                {e.venue && <span className="block truncate text-sm text-muted">{e.venue}</span>}
               </span>
-            )}
-            <span className="pill ltr">{e.code}</span>
-            <span className="font-semibold">{e.name}</span>
-            <span className="text-muted text-sm">{e.venue}</span>
-            <span className="ms-auto text-sm text-muted">{fmt(e.starts_at, e.time_zone, lang)}</span>
-            <span className={`pill ${e.status === "active" ? "pill-green" : ""}`}>{t(lang, e.status)}</span>
             </Link>
-            <Link href={`/admin/events/${e.id}/guests`} className="btn btn-sm">{t(lang, "guests")}</Link>
-            <Link href={`/admin/events/${e.id}/reports`} className="btn btn-sm btn-primary">{t(lang, "reports")}</Link>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+              <Link href={`/admin/events/${e.id}/guests`} className="btn btn-sm">{t(lang, "guests")}</Link>
+              <Link href={`/admin/events/${e.id}/reports`} className="btn btn-sm btn-primary">{t(lang, "reports")}</Link>
+            </div>
           </div>
         ))}
       </div>
@@ -101,7 +107,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           </Field>
           <p className="text-sm text-muted sm:col-span-2">{t(lang, "mediaAfterCreate")}</p>
           <div className="flex items-end">
-            <button className="btn btn-primary" type="submit">
+            <button className="btn btn-primary w-full sm:w-auto" type="submit">
               {t(lang, "create")}
             </button>
           </div>

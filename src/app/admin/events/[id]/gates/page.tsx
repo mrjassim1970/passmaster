@@ -74,6 +74,7 @@ export default async function GatesPage({ params, searchParams }: PageProps<"/ad
               </div>
             </div>
           )}
+          <div className="overflow-x-auto">
           <table className="list">
             <thead>
               <tr>
@@ -106,6 +107,7 @@ export default async function GatesPage({ params, searchParams }: PageProps<"/ad
                 ))}
             </tbody>
           </table>
+          </div>
         </div>
       ))}
       {edit && (

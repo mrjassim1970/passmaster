@@ -12,19 +12,25 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="flex-1 flex flex-col">
       <header className="bg-[#16161a] text-white print:hidden">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-4">
-          <Link href="/" className="font-bold text-lg" aria-label="PassMaster home">
+        {/* phones: logo + buttons on the first row, the menu scrolls sideways on the second; wider screens: one row */}
+        <div className="max-w-6xl mx-auto px-4 flex flex-wrap items-center gap-x-4 py-2 md:h-14 md:flex-nowrap md:py-0">
+          <Link href="/" className="font-bold text-lg shrink-0" aria-label="PassMaster home">
             <Logo lang={lang} tone="light" size={30} />
           </Link>
-          <nav className="flex gap-3 text-sm text-white/80">
-            <Link href="/admin">{t(lang, "events")}</Link>
-            {canManageVenues(m) && <Link href="/admin/venues">{t(lang, "venuesNav")}</Link>}
-            <Link href="/admin/forms">{t(lang, "regNav")}</Link>
-            {m.role === "org_admin" && <Link href="/admin/website">{t(lang, "wsNav")}</Link>}
-            {m.role === "org_admin" && <Link href="/admin/team">{t(lang, "team")}</Link>}
+          <nav className="order-last -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto whitespace-nowrap px-3 pt-2 text-sm text-white/80 md:order-none md:mx-0 md:w-auto md:gap-3 md:overflow-visible md:p-0">
+            {[
+              ["/admin", t(lang, "events")],
+              ...(canManageVenues(m) ? [["/admin/venues", t(lang, "venuesNav")]] : []),
+              ["/admin/forms", t(lang, "regNav")],
+              ...(m.role === "org_admin" ? [["/admin/website", t(lang, "wsNav")], ["/admin/team", t(lang, "team")]] : []),
+            ].map(([href, label]) => (
+              <Link key={href} href={href} className="rounded-md px-2 py-1.5 hover:bg-white/10 hover:text-white md:px-0 md:hover:bg-transparent">
+                {label}
+              </Link>
+            ))}
           </nav>
-          <div className="ms-auto flex items-center gap-2 text-sm">
-            <span className="text-white/60 hidden sm:inline ltr">{m.email}</span>
+          <div className="ms-auto flex items-center gap-1 text-sm sm:gap-2">
+            <span className="text-white/60 hidden lg:inline ltr">{m.email}</span>
             <LangToggle lang={lang} className="btn btn-sm btn-ghost" />
             <form action={signOut}>
               <button className="btn btn-sm btn-ghost" type="submit">
@@ -34,7 +40,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </div>
         </div>
       </header>
-      <main className="max-w-6xl w-full mx-auto px-4 py-6 flex-1">{children}</main>
+      <main className="max-w-6xl w-full min-w-0 mx-auto px-3 py-4 sm:px-4 sm:py-6 flex-1">{children}</main>
     </div>
   );
 }

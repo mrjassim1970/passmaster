@@ -17,7 +17,7 @@ export default async function TeamPage({ searchParams }: PageProps<"/admin/team"
     <div className="space-y-4 max-w-2xl">
       <Flash lang={lang} msg={sp.msg as string} err={sp.err as string} />
       <h1 className="text-2xl font-bold">{t(lang, "members")}</h1>
-      <div className="card p-0">
+      <div className="card p-0 overflow-x-auto">
         <table className="list">
           <tbody>
             {members.map((x, i) => {

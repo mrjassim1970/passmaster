@@ -124,7 +124,7 @@ export default async function ActivityPage({ params }: PageProps<"/admin/events/
           </tbody>
         </table>
       </div>
-      <details className="card">
+      <details className="card overflow-x-auto">
         <summary className="font-semibold cursor-pointer">{t(lang, "auditLog")}</summary>
         <table className="list mt-2">
           <tbody>
