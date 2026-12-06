@@ -1,6 +1,6 @@
 import { db } from "@/lib/supabase";
 
-const STANDARD = ["General", "VIP", "Sponsor", "Press", "Media", "Government", "Partner", "Staff", "Family"];
+const STANDARD = ["General", "VIP", "Sponsor", "Host", "Press", "Media", "Government", "Partner", "Staff", "Family"];
 
 /** Guest / sponsor category as a drop-down: the standard list plus anything already used on this event. */
 export async function CategorySelect({ eventId, value, name = "category" }: { eventId: string; value?: string | null; name?: string }) {
