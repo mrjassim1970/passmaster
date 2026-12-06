@@ -2,6 +2,7 @@ import { getLang } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { Field, Flash, LangToggle } from "@/components/server";
 import { forgotPassword, signIn } from "./actions";
+import { Logo } from "@/components/brand";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const lang = await getLang();
@@ -12,7 +13,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="w-full max-w-sm">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold">
-            Pass<span className="text-brand">Master</span>
+            <Logo lang={lang} tone="dark" size={36} />
           </h1>
           <LangToggle lang={lang} />
         </div>

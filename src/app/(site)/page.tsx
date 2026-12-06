@@ -1,0 +1,153 @@
+import Link from "next/link";
+import { getLang } from "@/lib/server";
+import { content } from "@/lib/site-content";
+import { nextEvent } from "@/lib/site";
+import { fmt } from "@/lib/time";
+import { Mark } from "@/components/brand";
+import { AuthLinkForwarder } from "@/components/client";
+import { Countdown } from "@/components/site-client";
+
+export default async function Home() {
+  const lang = await getLang();
+  const c = content(lang);
+  const ev = await nextEvent();
+  const title = ev?.movie_title || ev?.name;
+
+  return (
+    <main>
+      <AuthLinkForwarder />
+
+      {/* Hero: the next premiere */}
+      <section className="spotlights relative overflow-hidden">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-[1.15fr_1fr] md:py-24">
+          <div className="space-y-6">
+            <div className="site-eyebrow">{ev ? c.home.nextPremiere : c.home.invitationOnly}</div>
+            <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
+              {ev ? <span className="ltr">{title}</span> : c.home.noEvent}
+            </h1>
+            {ev ? (
+              <div className="space-y-1 text-lg text-white/75">
+                {ev.movie_title && ev.name !== ev.movie_title && <div>{ev.name}</div>}
+                <div>{fmt(ev.starts_at, ev.time_zone, lang)}</div>
+                {ev.venue && <div>{ev.venue}</div>}
+              </div>
+            ) : (
+              <p className="max-w-md text-lg text-white/70">{c.home.noEventSub}</p>
+            )}
+            {ev?.starts_at && <Countdown iso={ev.starts_at} labels={c.home.countdown} />}
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link href="/access#guest" className="btn btn-lg btn-primary">
+                {c.home.findTicket}
+              </Link>
+              <Link href="/info" className="btn btn-lg btn-ghost">
+                {c.home.eventInfo}
+              </Link>
+            </div>
+          </div>
+
+          {/* Gold admit-one ticket */}
+          <div className="relative mx-auto w-full max-w-md">
+            <div className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgb(233_180_64/0.35),transparent)] blur-2xl" aria-hidden />
+            <div className="relative rotate-[-4deg] rounded-2xl bg-gradient-to-br from-[#fbe08a] via-[#e9b440] to-[#b47b14] p-[2px] shadow-[0_30px_80px_-20px_rgb(233_180_64/0.45)]">
+              <div className="relative grid grid-cols-[1fr_auto] overflow-hidden rounded-[14px] bg-[#111116]">
+                <div className="space-y-5 p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="site-eyebrow">{c.home.admit}</span>
+                    <Mark size={30} />
+                  </div>
+                  <div className="text-2xl font-bold leading-tight ltr">{title ?? "PassMaster"}</div>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <div className="text-white/50 text-xs">{c.info.when}</div>
+                      <div className="font-medium">{ev?.starts_at ? fmt(ev.starts_at, ev.time_zone, lang) : c.info.tbc}</div>
+                    </div>
+                    <div>
+                      <div className="text-white/50 text-xs">{c.info.venue}</div>
+                      <div className="font-medium">{ev?.venue ?? c.info.tbc}</div>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gold font-semibold">{c.home.invitationOnly}</div>
+                </div>
+                <div className="relative flex w-24 flex-col items-center justify-center border-s-2 border-dashed border-white/15 bg-[#0d0d11] p-3">
+                  <div className="grid grid-cols-5 gap-[3px]" aria-hidden>
+                    {QR_DOTS.map((on, i) => (
+                      <span key={i} className={`h-2.5 w-2.5 rounded-[2px] ${on ? "bg-gold" : "bg-white/10"}`} />
+                    ))}
+                  </div>
+                  <div className="mt-3 text-[10px] text-white/40 ltr">PM1</div>
+                </div>
+                <span className="absolute -start-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-[#0b0b0f]" aria-hidden />
+                <span className="absolute -end-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-[#0b0b0f]" aria-hidden />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="mx-auto max-w-6xl px-5 py-20">
+        <div className="mb-10 max-w-xl space-y-2">
+          <h2 className="text-3xl font-bold">{c.home.howTitle}</h2>
+          <p className="text-white/60">{c.home.howSub}</p>
+        </div>
+        <ol className="grid gap-5 md:grid-cols-3">
+          {c.home.steps.map(([h, p], i) => (
+            <li key={h} className="site-card space-y-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gold/15 text-lg font-bold text-gold">{i + 1}</div>
+              <h3 className="text-lg font-semibold">{h}</h3>
+              <p className="text-sm text-white/65">{p}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Who it is for */}
+      <section className="border-y border-white/10 bg-white/[0.02]">
+        <div className="mx-auto max-w-6xl px-5 py-20">
+          <h2 className="mb-10 text-3xl font-bold">{c.home.whoTitle}</h2>
+          <div className="grid gap-5 md:grid-cols-3">
+            {c.home.who.map(([h, p], i) => (
+              <Link key={h} href={["/access#guest", "/access#sponsor", "/access#staff"][i]} className="site-card group space-y-2 transition hover:border-gold/50">
+                <h3 className="text-lg font-semibold group-hover:text-gold">{h} →</h3>
+                <p className="text-sm text-white/65">{p}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Series teaser */}
+      <section className="mx-auto max-w-6xl px-5 py-20">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+          <div className="space-y-2">
+            <h2 className="text-3xl font-bold">{c.home.historyTitle}</h2>
+            <p className="text-white/60">{c.home.historySub}</p>
+          </div>
+          <Link href="/premieres" className="btn btn-ghost">{c.home.historyCta} →</Link>
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          {c.premieres.films.map(([year, name]) => (
+            <div key={year} className="site-card flex items-center gap-4">
+              <div className="text-3xl font-extrabold text-gold tabular-nums">{year}</div>
+              <div className="font-medium ltr">{name}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Call to action */}
+      <section className="px-5 pb-20">
+        <div className="mx-auto max-w-6xl rounded-3xl bg-gradient-to-br from-[#2a2110] via-[#15130d] to-[#0b0b0f] border border-gold/25 p-10 md:p-14 flex flex-wrap items-center justify-between gap-6">
+          <div className="max-w-xl space-y-2">
+            <h2 className="text-2xl font-bold sm:text-3xl">{c.home.ctaTitle}</h2>
+            <p className="text-white/70">{c.home.ctaSub}</p>
+          </div>
+          <Link href="/access" className="btn btn-lg btn-primary">{c.nav.signIn}</Link>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+// decorative pattern only; not a real code
+const QR_DOTS = [1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1].map(Boolean);

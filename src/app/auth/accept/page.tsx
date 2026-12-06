@@ -1,6 +1,7 @@
 import { getLang } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import AcceptForm from "./AcceptForm";
+import { Logo } from "@/components/brand";
 
 // Landing page for invite and password-reset links: the guest sets a password here.
 export default async function AcceptPage() {
@@ -11,7 +12,7 @@ export default async function AcceptPage() {
     <main className="flex-1 flex items-center justify-center p-6">
       <div className="w-full max-w-sm">
         <h1 className="text-2xl font-bold mb-6">
-          Pass<span className="text-brand">Master</span>
+          <Logo lang={lang} tone="dark" size={36} />
         </h1>
         <AcceptForm
           text={text}

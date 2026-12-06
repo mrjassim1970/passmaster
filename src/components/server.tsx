@@ -1,12 +1,12 @@
 import { setLang } from "@/app/actions/lang";
 import { t, type Key, type Lang } from "@/lib/i18n";
 
-export function LangToggle({ lang }: { lang: Lang }) {
+export function LangToggle({ lang, className = "btn btn-sm" }: { lang: Lang; className?: string }) {
   const other: Lang = lang === "ar" ? "en" : "ar";
   return (
     <form action={setLang}>
       <input type="hidden" name="lang" value={other} />
-      <button className="btn btn-sm" type="submit">
+      <button className={className} type="submit">
         {other === "ar" ? "العربية" : "English"}
       </button>
     </form>

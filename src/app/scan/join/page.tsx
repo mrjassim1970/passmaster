@@ -2,6 +2,7 @@ import { getLang } from "@/lib/server";
 import { t, type Key } from "@/lib/i18n";
 import { LangToggle } from "@/components/server";
 import { joinGate } from "./actions";
+import { Logo } from "@/components/brand";
 
 export default async function JoinPage({ searchParams }: PageProps<"/scan/join">) {
   const lang = await getLang();
@@ -13,7 +14,7 @@ export default async function JoinPage({ searchParams }: PageProps<"/scan/join">
       <div className="w-full max-w-xs space-y-4">
         <div className="flex items-center justify-between">
           <span className="font-bold text-lg">
-            Pass<span className="text-brand">Master</span>
+            <Logo lang={lang} tone="light" size={32} />
           </span>
           <LangToggle lang={lang} />
         </div>

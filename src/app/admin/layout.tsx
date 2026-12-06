@@ -3,6 +3,7 @@ import { getLang, requireMember } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { LangToggle } from "@/components/server";
 import { signOut } from "@/app/login/actions";
+import { Logo } from "@/components/brand";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const m = await requireMember();
@@ -12,7 +13,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <header className="bg-[#16161a] text-white">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-4">
           <Link href="/admin" className="font-bold text-lg">
-            Pass<span className="text-brand">Master</span>
+            <Logo lang={lang} tone="light" size={30} />
           </Link>
           <nav className="flex gap-3 text-sm text-white/80">
             <Link href="/admin">{t(lang, "events")}</Link>

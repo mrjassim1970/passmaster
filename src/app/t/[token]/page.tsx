@@ -7,6 +7,7 @@ import { sha256hex } from "@/lib/crypto";
 import { qrString, qrSvg, type Guest, type Ticket } from "@/lib/tickets";
 import { QrView, Refresher } from "@/components/client";
 import { LangToggle } from "@/components/server";
+import { Logo } from "@/components/brand";
 
 export const metadata: Metadata = { title: "Your ticket · PassMaster", robots: { index: false } };
 
@@ -39,7 +40,7 @@ export default async function GuestTicketPage({ params }: PageProps<"/t/[token]"
       <div className="max-w-md mx-auto p-4 space-y-4">
         <div className="flex items-center justify-between">
           <span className="font-bold">
-            Pass<span className="text-brand">Master</span>
+            <Logo lang={lang} tone="light" size={30} />
           </span>
           <LangToggle lang={lang} />
         </div>
