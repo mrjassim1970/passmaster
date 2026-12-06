@@ -6,7 +6,7 @@ import { bySerial, ticketsZipResponse } from "@/lib/ticket-files";
 
 export const maxDuration = 300;
 
-/** All of a sponsor's unused tickets as portrait PNGs in one ZIP, ready to forward. */
+/** All of a sponsor's unused tickets as portrait JPEGs in one ZIP, ready to forward. */
 export async function GET(_req: Request, ctx: RouteContext<"/h/[token]/zip">) {
   const { token } = await ctx.params;
   const host = /^[A-Za-z0-9_-]{22}$/.test(token)

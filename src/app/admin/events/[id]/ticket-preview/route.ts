@@ -1,6 +1,6 @@
 import { db } from "@/lib/supabase";
 import { requireEvent } from "@/lib/server";
-import { loadTicketAssets, ticketImage, type TicketForImage } from "@/lib/ticket-image";
+import { loadTicketAssets, ticketJpeg, type TicketForImage } from "@/lib/ticket-image";
 
 /** A sample ticket in the fixed template, using this event's current poster, logo and sponsor logos. Its QR is stamped SAMPLE. */
 export async function GET(_req: Request, ctx: RouteContext<"/admin/events/[id]/ticket-preview">) {
@@ -18,6 +18,6 @@ export async function GET(_req: Request, ctx: RouteContext<"/admin/events/[id]/t
     seats: sc?.seating_mode === "seated" ? { row: "G", number: 7, label: "G7" } : null,
     screenings: sc ?? { name: "Hall 1", starts_at: null, seating_mode: "free" },
   };
-  const img = await ticketImage(ev, sample, await loadTicketAssets(ev.id), { sample: true });
-  return new Response(await img.arrayBuffer(), { headers: { "Content-Type": "image/png", "Cache-Control": "private, no-store" } });
+  const img = await ticketJpeg(ev, sample, await loadTicketAssets(ev.id), { sample: true });
+  return new Response(new Uint8Array(img), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, no-store" } });
 }

@@ -4,7 +4,7 @@ import { sha256hex } from "@/lib/crypto";
 import { TICKET_IMAGE_COLS, type TicketForImage } from "@/lib/ticket-image";
 import { ticketPngResponse } from "@/lib/ticket-files";
 
-/** A guest's own ticket as a portrait PNG. */
+/** A guest's own ticket as a portrait JPEG. */
 export async function GET(req: Request, ctx: RouteContext<"/t/[token]/image/[tid]">) {
   const { token, tid } = await ctx.params;
   const guest = /^[A-Za-z0-9_-]{22}$/.test(token)

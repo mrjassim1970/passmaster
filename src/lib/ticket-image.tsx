@@ -234,4 +234,10 @@ export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Asset
 }
 
 export const ticketFileName = (ev: EventRow, t: TicketForImage) =>
-  `${ev.code}-${t.serial != null ? pad3(t.serial) : t.reference}${t.seats ? `-${t.seats.label}` : ""}.png`;
+  `${ev.code}-${t.serial != null ? pad3(t.serial) : t.reference}${t.seats ? `-${t.seats.label}` : ""}.jpg`;
+
+/** The ticket as a compressed JPEG (a few hundred KB instead of a 2 MB PNG); the QR stays sharp enough to scan. */
+export async function ticketJpeg(ev: EventRow, t: TicketForImage, assets: Assets, opts: { sample?: boolean } = {}): Promise<Buffer> {
+  const png = Buffer.from(await (await ticketImage(ev, t, assets, opts)).arrayBuffer());
+  return sharp(png).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
+}
