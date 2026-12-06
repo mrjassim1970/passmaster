@@ -196,16 +196,25 @@ export async function ticketImage(ev: EventRow, t: TicketForImage, assets: Asset
 
         {/* 5. Sponsor logos */}
         <div style={{ position: "absolute", left: 0, top: TICKET_H - 210, width: TICKET_W, height: 210, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#ffffff", color: "#16161a" }}>
-          <div style={{ display: "flex", width: 1000, fontSize: 20, letterSpacing: 4, fontWeight: 600, color: "#6b7280", justifyContent: "center" }}>
-            {assets.sponsors.length ? "IN PARTNERSHIP WITH" : opts.sample ? "SPONSOR LOGOS" : ""}
-          </div>
+          {!assets.sponsors.length && opts.sample && (
+            <div style={{ display: "flex", width: 1000, fontSize: 20, letterSpacing: 4, fontWeight: 600, color: "#6b7280", justifyContent: "center" }}>SPONSOR LOGOS</div>
+          )}
           {assets.sponsors.length ? (
-            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", width: 1000, height: 100, marginTop: 18 }}>
-              {assets.sponsors.map((s, i) => {
-                const box = fit(s, Math.floor(1000 / assets.sponsors.length) - 48, 90);
-                return <img key={i} src={s.src} width={box.w} height={box.h} style={{ marginLeft: 24, marginRight: 24 }} />;
-              })}
-            </div>
+            // logos side by side, no label; up to 5 in one row, more go into two rows
+            (() => {
+              const n = assets.sponsors.length;
+              const rows = n > 5 ? 2 : 1;
+              const perRow = Math.ceil(n / rows);
+              const maxH = rows === 1 ? 130 : 72;
+              return Array.from({ length: rows }, (_, r) => (
+                <div key={r} style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", width: 1040, height: maxH + 10 }}>
+                  {assets.sponsors.slice(r * perRow, (r + 1) * perRow).map((s, i) => {
+                    const box = fit(s, Math.floor(1040 / perRow) - 40, maxH);
+                    return <img key={i} src={s.src} width={box.w} height={box.h} style={{ marginLeft: 20, marginRight: 20 }} />;
+                  })}
+                </div>
+              ));
+            })()
           ) : (
             <div style={{ display: "flex", flexDirection: "row", fontSize: 34, fontWeight: 800, marginTop: 10 }}>
               <span>Pass</span>
