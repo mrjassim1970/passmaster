@@ -48,7 +48,7 @@ export default async function GuestTicketPage({ params }: PageProps<"/t/[token]"
           <span className="font-bold">
             <Link href="/" aria-label="PassMaster home"><Logo lang={lang} tone="light" size={30} /></Link>
           </span>
-          <LangToggle lang={lang} />
+          <LangToggle lang={lang} className="btn btn-sm btn-ghost" />
         </div>
         {hero && (
           <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10">

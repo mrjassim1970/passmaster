@@ -17,7 +17,7 @@ export default async function JoinPage({ searchParams }: PageProps<"/scan/join">
           <span className="font-bold text-lg">
             <Link href="/" aria-label="PassMaster home"><Logo lang={lang} tone="light" size={32} /></Link>
           </span>
-          <LangToggle lang={lang} />
+          <LangToggle lang={lang} className="btn btn-sm btn-ghost" />
         </div>
         <h1 className="text-xl font-semibold">{t(lang, "joinGate")}</h1>
         {err && <p className="text-red-300 text-sm">{err}</p>}

@@ -21,9 +21,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </nav>
           <div className="ms-auto flex items-center gap-2 text-sm">
             <span className="text-white/60 hidden sm:inline ltr">{m.email}</span>
-            <LangToggle lang={lang} />
+            <LangToggle lang={lang} className="btn btn-sm btn-ghost" />
             <form action={signOut}>
-              <button className="btn btn-sm" type="submit">
+              <button className="btn btn-sm btn-ghost" type="submit">
                 {t(lang, "signOut")}
               </button>
             </form>
