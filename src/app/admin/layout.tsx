@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { getLang, requireMember } from "@/lib/server";
+import { t } from "@/lib/i18n";
+import { LangToggle } from "@/components/server";
+import { signOut } from "@/app/login/actions";
+
+export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
+  const m = await requireMember();
+  const lang = await getLang();
+  return (
+    <div className="flex-1 flex flex-col">
+      <header className="bg-[#16161a] text-white">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-4">
+          <Link href="/admin" className="font-bold text-lg">
+            Pass<span className="text-brand">Master</span>
+          </Link>
+          <nav className="flex gap-3 text-sm text-white/80">
+            <Link href="/admin">{t(lang, "events")}</Link>
+            {m.role === "org_admin" && <Link href="/admin/team">{t(lang, "team")}</Link>}
+          </nav>
+          <div className="ms-auto flex items-center gap-2 text-sm">
+            <span className="text-white/60 hidden sm:inline ltr">{m.email}</span>
+            <LangToggle lang={lang} />
+            <form action={signOut}>
+              <button className="btn btn-sm" type="submit">
+                {t(lang, "signOut")}
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main className="max-w-6xl w-full mx-auto px-4 py-6 flex-1">{children}</main>
+    </div>
+  );
+}

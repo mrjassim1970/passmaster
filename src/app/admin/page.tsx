@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { db, must } from "@/lib/supabase";
+import { canSeeEvent, getLang, requireMember, type EventRow } from "@/lib/server";
+import { t } from "@/lib/i18n";
+import { fmt } from "@/lib/time";
+import { Field, Flash } from "@/components/server";
+import { createEvent } from "./actions";
+
+export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
+  const m = await requireMember();
+  const lang = await getLang();
+  const sp = await searchParams;
+  const events = (must(await db().from("events").select("id,name,code,movie_title,venue,starts_at,status,time_zone").eq("org_id", m.orgId).order("starts_at", { ascending: false })) as EventRow[]).filter(
+    (e) => canSeeEvent(m, e.id),
+  );
+  const canCreate = m.role === "org_admin" || (m.role === "event_manager" && m.eventIds === null);
+  return (
+    <div className="space-y-6">
+      <Flash lang={lang} msg={sp.msg as string} err={sp.err as string} />
+      <h1 className="text-2xl font-bold">{t(lang, "events")}</h1>
+      <div className="grid gap-3">
+        {events.length === 0 && <p className="text-muted">{t(lang, "emptyList")}</p>}
+        {events.map((e) => (
+          <Link key={e.id} href={`/admin/events/${e.id}`} className="card flex items-center gap-4 hover:border-brand">
+            <span className="pill ltr">{e.code}</span>
+            <span className="font-semibold">{e.name}</span>
+            <span className="text-muted text-sm">{e.venue}</span>
+            <span className="ms-auto text-sm text-muted">{fmt(e.starts_at, e.time_zone, lang)}</span>
+            <span className={`pill ${e.status === "active" ? "pill-green" : ""}`}>{t(lang, e.status)}</span>
+          </Link>
+        ))}
+      </div>
+      {canCreate && (
+        <form action={createEvent} className="card grid sm:grid-cols-2 gap-3">
+          <h2 className="font-semibold sm:col-span-2">{t(lang, "newEvent")}</h2>
+          <Field label={t(lang, "eventName")}>
+            <input className="input" name="name" required placeholder="The Angry Birds Movie 3 — Premiere" />
+          </Field>
+          <Field label={t(lang, "codePrefix")} help={t(lang, "codePrefixHelp")}>
+            <input className="input ltr uppercase" name="code" required maxLength={5} placeholder="AB3" />
+          </Field>
+          <Field label={t(lang, "movieTitle")}>
+            <input className="input" name="movie_title" />
+          </Field>
+          <Field label={t(lang, "venue")}>
+            <input className="input" name="venue" placeholder="Grand Cinemas, Al Hamra Tower" />
+          </Field>
+          <Field label={t(lang, "startsAt")}>
+            <input className="input ltr" name="starts_at" type="datetime-local" />
+          </Field>
+          <div className="flex items-end">
+            <button className="btn btn-primary" type="submit">
+              {t(lang, "create")}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
