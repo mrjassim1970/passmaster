@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { mediaUrl } from "@/lib/media";
 import { db, must } from "@/lib/supabase";
-import { canSeeEvent, getLang, requireMember, type EventRow } from "@/lib/server";
+import { canSeeEvent, getLang, isAdmin, requireMember, type EventRow } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { fmt } from "@/lib/time";
 import { Field, Flash } from "@/components/server";
@@ -22,7 +22,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
     : [];
   const posters = new Map((posterRows as { event_id: string; path: string }[]).map((p) => [p.event_id, p.path]));
   const [venues, halls] = await Promise.all([listVenues(m.orgId), listHalls(m.orgId)]);
-  const canCreate = m.role === "org_admin" || (m.role === "event_manager" && m.eventIds === null);
+  const canCreate = isAdmin(m) || (m.role === "event_manager" && m.eventIds === null);
   return (
     <div className="space-y-6">
       <Flash lang={lang} msg={sp.msg as string} err={sp.err as string} />

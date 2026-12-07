@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getLang, requireMember } from "@/lib/server";
+import { getLang, isOwner, requireMember } from "@/lib/server";
 import { t, type Key } from "@/lib/i18n";
 import { content } from "@/lib/site-content";
 import { loadSiteSettings, TEXT_KEYS, type Section } from "@/lib/site-settings";
@@ -13,7 +13,7 @@ const LONG = new Set(["howSub", "historySub", "ctaSub"]);
 
 export default async function WebsitePage({ searchParams }: PageProps<"/admin/website">) {
   const m = await requireMember();
-  if (m.role !== "org_admin") redirect("/admin");
+  if (!isOwner(m)) redirect("/admin");
   const lang = await getLang();
   const sp = await searchParams;
   const s = await loadSiteSettings(m.orgId);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/supabase";
-import { getLang, requireMember, siteUrl } from "@/lib/server";
+import { getLang, isAdmin, requireMember, siteUrl } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { fmt } from "@/lib/time";
 import { all } from "@/lib/report";
@@ -22,7 +22,7 @@ export default async function FormPage({ params, searchParams }: PageProps<"/adm
   const f = must(await db().from("registration_forms").select(REG_FORM_COLS).eq("id", id).eq("org_id", m.orgId).maybeSingle()) as RegForm | null;
   if (!f) redirect("/admin/forms");
   const manage = canManageForms(m);
-  const fullCivil = m.role === "org_admin";
+  const fullCivil = isAdmin(m);
 
   const rows = await all<Registration>((a, b) => db().from("registrations").select(REG_COLS).eq("form_id", f.id).order("number", { ascending: false }).range(a, b));
   const live = rows.filter((r) => r.status === "registered");

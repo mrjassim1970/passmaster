@@ -1,13 +1,13 @@
 import "server-only";
 import { db, must } from "./supabase";
-import type { Member } from "./server";
+import { isAdmin, type Member } from "./server";
 
 // Cinemas and their halls: set up once in Admin → Cinemas, picked from drop-down lists everywhere else.
 
 export type Venue = { id: string; name: string; address: string | null; map_url: string | null };
 export type Hall = { id: string; venue_id: string; name: string; capacity: number | null; seating_mode: "seated" | "free"; sort: number };
 
-export const canManageVenues = (m: Member) => m.role === "org_admin" || (m.role === "event_manager" && m.eventIds === null);
+export const canManageVenues = (m: Member) => isAdmin(m) || (m.role === "event_manager" && m.eventIds === null);
 
 export async function listVenues(orgId: string): Promise<Venue[]> {
   return must(await db().from("venues").select("id,name,address,map_url").eq("org_id", orgId).order("name")) as Venue[];

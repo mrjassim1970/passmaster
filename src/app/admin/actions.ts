@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/supabase";
-import { audit, requireEvent, requireMember, siteUrl } from "@/lib/server";
+import { assignableRoles, audit, requireEvent, requireMember, siteUrl, type Member } from "@/lib/server";
 import { encrypt, newEventKeys, randomShortId, randomToken, sha256hex, sixDigitPin } from "@/lib/crypto";
 import { localInputToIso } from "@/lib/time";
 import { allocateSeats, guestLinkHash, hostLinkHash, issueTickets, type Screening } from "@/lib/tickets";
@@ -584,9 +584,10 @@ async function setDeviceCookie(token: string) {
 
 export async function inviteMember(fd: FormData) {
   const m = await requireMember();
-  if (m.role !== "org_admin") throw new Error("Not allowed");
+  const allowed = assignableRoles(m);
+  if (!allowed.length) throw new Error("Not allowed");
   const email = s(fd, "email").toLowerCase();
-  const role = ["org_admin", "event_manager", "viewer"].includes(s(fd, "role")) ? s(fd, "role") : "event_manager";
+  const role = (allowed as string[]).includes(s(fd, "role")) ? s(fd, "role") : "event_manager";
   const { data, error } = await db().auth.admin.inviteUserByEmail(email, { redirectTo: `${siteUrl()}/auth/accept` });
   let userId = data?.user?.id;
   if (error) {
@@ -595,18 +596,26 @@ export async function inviteMember(fd: FormData) {
     userId = list.data.users.find((u) => u.email?.toLowerCase() === email)?.id;
     if (!userId) done("/admin/team", error.message, true);
   }
+  await mayManage(m, userId!);
   must(await db().from("memberships").upsert({ user_id: userId, org_id: m.orgId, role }, { onConflict: "user_id,org_id" }));
   await audit(m.orgId, m.email, "member.invite", { entity: "user", entityId: userId, details: { email, role } });
   done("/admin/team", "k:inviteSent");
 }
 
+/** Stops anyone from changing themselves, and Admins from changing the Super admin or another Admin. */
+async function mayManage(m: Member, uid: string) {
+  if (uid === m.userId) done("/admin/team", "k:notYourself", true);
+  const { data } = await db().from("memberships").select("role").eq("user_id", uid).eq("org_id", m.orgId).maybeSingle();
+  if (data && !(assignableRoles(m) as string[]).includes(data.role)) done("/admin/team", "k:superOnly", true);
+}
+
 export async function changeRole(fd: FormData) {
   const m = await requireMember();
-  if (m.role !== "org_admin") throw new Error("Not allowed");
+  if (!assignableRoles(m).length) throw new Error("Not allowed");
   const uid = s(fd, "user_id");
   const role = s(fd, "role");
-  if (uid === m.userId) done("/admin/team", "You cannot change your own role.", true);
-  if (!["org_admin", "event_manager", "viewer"].includes(role)) done("/admin/team", "k:role", true);
+  await mayManage(m, uid);
+  if (!(assignableRoles(m) as string[]).includes(role)) done("/admin/team", "k:superOnly", true);
   must(await db().from("memberships").update({ role }).eq("user_id", uid).eq("org_id", m.orgId));
   await audit(m.orgId, m.email, "member.role", { entity: "user", entityId: uid, details: { role } });
   done("/admin/team", "k:saved");
@@ -614,9 +623,9 @@ export async function changeRole(fd: FormData) {
 
 export async function removeMember(fd: FormData) {
   const m = await requireMember();
-  if (m.role !== "org_admin") throw new Error("Not allowed");
+  if (!assignableRoles(m).length) throw new Error("Not allowed");
   const uid = s(fd, "user_id");
-  if (uid === m.userId) done("/admin/team", "You cannot remove yourself.", true);
+  await mayManage(m, uid);
   await db().from("memberships").delete().eq("user_id", uid).eq("org_id", m.orgId);
   await audit(m.orgId, m.email, "member.remove", { entity: "user", entityId: uid });
   done("/admin/team", "k:saved");

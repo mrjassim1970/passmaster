@@ -12,7 +12,7 @@ export async function hasLangCookie(): Promise<boolean> {
   return isLang((await cookies()).get("pm_lang")?.value);
 }
 
-export type Role = "org_admin" | "event_manager" | "viewer";
+export type Role = "owner" | "org_admin" | "event_manager" | "viewer";
 export type Member = { userId: string; email: string; orgId: string; role: Role; eventIds: string[] | null };
 
 export async function getMember(): Promise<Member | null> {
@@ -38,8 +38,16 @@ export async function requireMember(): Promise<Member> {
   return m;
 }
 
+/** Super admin: the one person who controls the website and the Admins. */
+export const isOwner = (m: Pick<Member, "role">) => m.role === "owner";
+/** Super admin or Admin: runs everything day to day. */
+export const isAdmin = (m: Pick<Member, "role">) => m.role === "owner" || m.role === "org_admin";
+/** Roles this member may give to others, or take away from them. Admins cannot touch other Admins or the Super admin. */
+export const assignableRoles = (m: Pick<Member, "role">): Role[] =>
+  m.role === "owner" ? ["org_admin", "event_manager", "viewer"] : m.role === "org_admin" ? ["event_manager", "viewer"] : [];
+
 export const canSeeEvent = (m: Member, eventId: string) =>
-  m.role === "org_admin" || m.eventIds === null || m.eventIds.includes(eventId);
+  isAdmin(m) || m.eventIds === null || m.eventIds.includes(eventId);
 export const canEditEvent = (m: Member, eventId: string) => m.role !== "viewer" && canSeeEvent(m, eventId);
 
 export type EventRow = {

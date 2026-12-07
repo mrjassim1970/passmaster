@@ -1,7 +1,7 @@
 import "server-only";
 import { escHtml } from "./email";
 import { fmt } from "./time";
-import { siteUrl, type Member } from "./server";
+import { isAdmin, siteUrl, type Member } from "./server";
 
 export type RegForm = {
   id: string; org_id: string; event_id: string | null; slug: string; title: string; title_ar: string | null;
@@ -76,4 +76,4 @@ export function confirmationEmail(f: RegForm, r: { name: string; number: number;
 }
 
 /** Org admins and event managers with access to every event can create and edit forms; others can only look. */
-export const canManageForms = (m: Member) => m.role === "org_admin" || (m.role === "event_manager" && m.eventIds === null);
+export const canManageForms = (m: Member) => isAdmin(m) || (m.role === "event_manager" && m.eventIds === null);

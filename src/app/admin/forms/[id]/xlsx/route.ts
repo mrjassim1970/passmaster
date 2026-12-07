@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/supabase";
-import { audit, getLang, requireMember } from "@/lib/server";
+import { audit, getLang, isAdmin, requireMember } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { fmt } from "@/lib/time";
 import { all } from "@/lib/report";
@@ -17,7 +17,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/admin/forms/[id]/xl
   const rows = await all<Registration>((a, b) =>
     db().from("registrations").select("id, number, name, phone, email, civil_id, language, status, email_status, created_at").eq("form_id", f.id).order("number").range(a, b),
   );
-  const full = m.role === "org_admin";
+  const full = isAdmin(m);
   const L = (k: Parameters<typeof t>[1]) => t(lang, k);
   const head: Cell[] = [L("regNo"), L("name"), L("phone"), L("email"), ...(f.civil_id !== "off" ? [L("civilIdCol")] : []), L("language"), L("dateTime"), L("status"), L("emailCol")];
   const body = rows.map(
