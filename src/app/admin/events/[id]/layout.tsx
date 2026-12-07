@@ -1,19 +1,8 @@
 import Link from "next/link";
 import { getLang, requireEvent } from "@/lib/server";
-import { t, type Key } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { EVENT_TABS as tabs } from "@/lib/event-tabs";
 import { fmt } from "@/lib/time";
-
-const tabs: [string, Key][] = [
-  ["", "overview"],
-  ["/guests", "guests"],
-  ["/media", "media"],
-  ["/batches", "batchesTab"],
-  ["/hosts", "sponsors"],
-  ["/seats", "seats"],
-  ["/gates", "gates"],
-  ["/activity", "activity"],
-  ["/reports", "reports"],
-];
 
 export default async function EventLayout({ children, params }: LayoutProps<"/admin/events/[id]">) {
   const { id } = await params;

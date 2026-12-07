@@ -8,6 +8,7 @@ import { fmt } from "@/lib/time";
 import { Field, Flash } from "@/components/server";
 import { createEvent } from "./actions";
 import { listHalls, listVenues } from "@/lib/venues";
+import { EVENT_TABS } from "@/lib/event-tabs";
 
 export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const m = await requireMember();
@@ -29,7 +30,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
       <div className="grid gap-3">
         {events.length === 0 && <p className="text-muted">{t(lang, "emptyList")}</p>}
         {events.map((e) => (
-          <div key={e.id} className="card flex flex-col gap-3 hover:border-brand sm:flex-row sm:items-center">
+          <div key={e.id} className="card flex flex-col gap-3 hover:border-brand">
             <Link href={`/admin/events/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3">
               {posters.get(e.id) && (
                 <span className="relative h-16 w-11 shrink-0 overflow-hidden rounded">
@@ -46,10 +47,14 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                 {e.venue && <span className="block truncate text-sm text-muted">{e.venue}</span>}
               </span>
             </Link>
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
-              <Link href={`/admin/events/${e.id}/guests`} className="btn btn-sm">{t(lang, "guests")}</Link>
-              <Link href={`/admin/events/${e.id}/reports`} className="btn btn-sm btn-primary">{t(lang, "reports")}</Link>
-            </div>
+            {/* every section of the event, one tap away */}
+            <nav className="grid grid-cols-2 gap-2 border-t border-line pt-3 sm:flex sm:flex-wrap">
+              {EVENT_TABS.map(([p, k]) => (
+                <Link key={k} href={`/admin/events/${e.id}${p}`} className={`btn btn-sm ${p === "" ? "btn-primary" : ""}`}>
+                  {t(lang, k)}
+                </Link>
+              ))}
+            </nav>
           </div>
         ))}
       </div>
