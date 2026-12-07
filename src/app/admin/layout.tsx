@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getLang, isAdmin, isOwner, requireMember } from "@/lib/server";
+import { assignableRoles, can, getLang, requireMember } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { LangToggle } from "@/components/server";
 import { signOut } from "@/app/login/actions";
@@ -22,8 +22,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
               ["/admin", t(lang, "events")],
               ...(canManageVenues(m) ? [["/admin/venues", t(lang, "venuesNav")]] : []),
               ["/admin/forms", t(lang, "regNav")],
-              ...(isOwner(m) ? [["/admin/website", t(lang, "wsNav")]] : []),
-              ...(isAdmin(m) ? [["/admin/team", t(lang, "team")]] : []),
+              ...(can(m, "website") ? [["/admin/website", t(lang, "wsNav")]] : []),
+              ...(assignableRoles(m).length ? [["/admin/team", t(lang, "team")]] : []),
             ].map(([href, label]) => (
               <Link key={href} href={href} className="rounded-md px-2 py-1.5 hover:bg-white/10 hover:text-white md:px-0 md:hover:bg-transparent">
                 {label}

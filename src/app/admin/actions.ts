@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/supabase";
-import { assignableRoles, audit, requireEvent, requireMember, siteUrl, type Member } from "@/lib/server";
+import { assignableRoles, audit, can, PERMS, requireEvent, requireMember, siteUrl, type Member } from "@/lib/server";
 import { encrypt, newEventKeys, randomShortId, randomToken, sha256hex, sixDigitPin } from "@/lib/crypto";
 import { localInputToIso } from "@/lib/time";
 import { allocateSeats, guestLinkHash, hostLinkHash, issueTickets, type Screening } from "@/lib/tickets";
@@ -42,7 +42,7 @@ async function pickHall(orgId: string, id: string, venueId: string | null) {
 
 export async function createEvent(fd: FormData) {
   const m = await requireMember();
-  if (m.role === "viewer" || (m.role === "event_manager" && m.eventIds !== null)) throw new Error("Not allowed");
+  if (!can(m, "events")) throw new Error("Not allowed");
   const code = s(fd, "code").toUpperCase();
   if (!/^[A-Z0-9]{2,5}$/.test(code)) done("/admin", "k:codePrefixHelp", true);
   const tz = "Asia/Kuwait";
@@ -107,6 +107,7 @@ export async function updateEvent(fd: FormData) {
 
 export async function setEventStatus(fd: FormData) {
   const { m, ev } = await requireEvent(s(fd, "event_id"), true);
+  if (!can(m, "events")) throw new Error("Not allowed");
   const status = s(fd, "status") === "closed" ? "closed" : "active";
   must(await db().from("events").update({ status }).eq("id", ev.id));
   if (status === "closed") {
@@ -618,6 +619,17 @@ export async function changeRole(fd: FormData) {
   if (!(assignableRoles(m) as string[]).includes(role)) done("/admin/team", "k:superOnly", true);
   must(await db().from("memberships").update({ role }).eq("user_id", uid).eq("org_id", m.orgId));
   await audit(m.orgId, m.email, "member.role", { entity: "user", entityId: uid, details: { role } });
+  done("/admin/team", "k:saved");
+}
+
+/** Super admin only: the extra powers of one Admin. */
+export async function savePerms(fd: FormData) {
+  const m = await requireMember();
+  if (m.role !== "owner") throw new Error("Not allowed");
+  const uid = s(fd, "user_id");
+  const perms = PERMS.filter((p) => fd.get(`perm_${p}`) === "on");
+  must(await db().from("memberships").update({ perms }).eq("user_id", uid).eq("org_id", m.orgId).eq("role", "org_admin"));
+  await audit(m.orgId, m.email, "member.perms", { entity: "user", entityId: uid, details: { perms } });
   done("/admin/team", "k:saved");
 }
 

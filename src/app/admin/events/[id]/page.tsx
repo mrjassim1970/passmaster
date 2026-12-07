@@ -1,5 +1,5 @@
 import { db, must } from "@/lib/supabase";
-import { canEditEvent, getLang, requireEvent } from "@/lib/server";
+import { can, canEditEvent, getLang, requireEvent } from "@/lib/server";
 import { t } from "@/lib/i18n";
 import { isoToLocalInput } from "@/lib/time";
 import { ConfirmButton } from "@/components/client";
@@ -147,7 +147,7 @@ export default async function EventOverview({ params, searchParams }: PageProps<
         )}
       </form>
 
-      {edit && (
+      {edit && can(m, "events") && (
         <form action={setEventStatus} className="card flex items-center gap-3">
           <input type="hidden" name="event_id" value={ev.id} />
           <input type="hidden" name="status" value={ev.status === "active" ? "closed" : "active"} />

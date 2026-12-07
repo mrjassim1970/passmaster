@@ -3,14 +3,14 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/supabase";
-import { audit, isOwner, requireMember } from "@/lib/server";
+import { audit, can, requireMember } from "@/lib/server";
 import { SECTIONS, TEXT_KEYS, type Film, type SiteSettings } from "@/lib/site-settings";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim().slice(0, 600);
 
 async function requireAdmin() {
   const m = await requireMember();
-  if (!isOwner(m)) redirect("/admin");
+  if (!can(m, "website")) redirect("/admin");
   return m;
 }
 
