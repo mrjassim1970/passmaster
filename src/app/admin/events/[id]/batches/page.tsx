@@ -20,7 +20,7 @@ export default async function BatchesPage({ params, searchParams }: PageProps<"/
   const edit = canEditEvent(m, ev.id) && ev.status === "active";
 
   const [hosts, screenings, batches, next] = await Promise.all([
-    db().from("hosts").select("id,name,quota").eq("event_id", ev.id).order("name").then((r) => (r.data ?? []) as { id: string; name: string; quota: number }[]),
+    db().from("hosts").select("id,name,quota,category").eq("event_id", ev.id).order("name").then((r) => (r.data ?? []) as { id: string; name: string; quota: number; category: string | null }[]),
     db().from("screenings").select("id,name,seating_mode,capacity").eq("event_id", ev.id).order("sort").order("created_at").then((r) => (r.data ?? []) as { id: string; name: string; seating_mode: string; capacity: number | null }[]),
     db().from("ticket_batches").select("*").eq("event_id", ev.id).order("serial_from").then((r) => (r.data ?? []) as Batch[]),
     nextFreeSerial(ev.id),
@@ -90,10 +90,16 @@ export default async function BatchesPage({ params, searchParams }: PageProps<"/
                   <span className="block text-sm font-medium">{t(lang, "toSponsor")}</span>
                   <select name="host_id" className="input" defaultValue={sp.host_id ?? ""}>
                     <option value="">{t(lang, "pickSponsor")}</option>
-                    {hosts.map((h) => (
-                      <option key={h.id} value={h.id}>
-                        {h.name}
-                      </option>
+                    {[...new Set(hosts.map((h) => h.category || "Sponsor"))].map((cat) => (
+                      <optgroup key={cat} label={cat}>
+                        {hosts
+                          .filter((h) => (h.category || "Sponsor") === cat)
+                          .map((h) => (
+                            <option key={h.id} value={h.id}>
+                              {h.name}
+                            </option>
+                          ))}
+                      </optgroup>
                     ))}
                   </select>
                 </span>
