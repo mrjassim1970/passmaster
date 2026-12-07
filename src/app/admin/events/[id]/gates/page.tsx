@@ -45,11 +45,10 @@ export default async function GatesPage({ params, searchParams }: PageProps<"/ad
               <form action={newPin} className="flex gap-1 items-center">
                 <input type="hidden" name="event_id" value={ev.id} />
                 <input type="hidden" name="gate_id" value={g.id} />
-                <select name="hours" className="input py-1 w-24 text-sm" defaultValue="24">
-                  <option value="6">6h</option>
-                  <option value="24">24h</option>
-                  <option value="72">72h</option>
-                </select>
+                <label className="flex items-center gap-1 text-sm text-muted">
+                  {t(lang, "pinHours")}
+                  <input name="hours" type="number" min={1} max={72} required className="input ltr py-1 w-20 text-sm" placeholder="1–72" />
+                </label>
                 <button className="btn btn-sm">{t(lang, "newPin")}</button>
               </form>
             )}
