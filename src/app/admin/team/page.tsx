@@ -4,7 +4,7 @@ import { getLang, requireMember } from "@/lib/server";
 import { t, type Key } from "@/lib/i18n";
 import { ConfirmButton } from "@/components/client";
 import { Field, Flash } from "@/components/server";
-import { inviteMember, removeMember } from "../actions";
+import { changeRole, inviteMember, removeMember } from "../actions";
 
 export default async function TeamPage({ searchParams }: PageProps<"/admin/team">) {
   const m = await requireMember();
@@ -25,7 +25,21 @@ export default async function TeamPage({ searchParams }: PageProps<"/admin/team"
               return (
                 <tr key={x.user_id}>
                   <td className="ltr">{u?.email}</td>
-                  <td>{t(lang, x.role)}</td>
+                  <td>
+                    {x.user_id === m.userId ? (
+                      t(lang, x.role)
+                    ) : (
+                      <form action={changeRole} className="flex items-center gap-1">
+                        <input type="hidden" name="user_id" value={x.user_id} />
+                        <select className="input py-1 text-sm" name="role" defaultValue={x.role}>
+                          <option value="org_admin">{t(lang, "org_admin")}</option>
+                          <option value="event_manager">{t(lang, "event_manager")}</option>
+                          <option value="viewer">{t(lang, "viewer")}</option>
+                        </select>
+                        <button className="btn btn-sm">{t(lang, "save")}</button>
+                      </form>
+                    )}
+                  </td>
                   <td className="text-xs text-muted">{u?.last_sign_in_at ? "✓" : "…"}</td>
                   <td>
                     {x.user_id !== m.userId && (

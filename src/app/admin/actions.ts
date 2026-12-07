@@ -600,6 +600,18 @@ export async function inviteMember(fd: FormData) {
   done("/admin/team", "k:inviteSent");
 }
 
+export async function changeRole(fd: FormData) {
+  const m = await requireMember();
+  if (m.role !== "org_admin") throw new Error("Not allowed");
+  const uid = s(fd, "user_id");
+  const role = s(fd, "role");
+  if (uid === m.userId) done("/admin/team", "You cannot change your own role.", true);
+  if (!["org_admin", "event_manager", "viewer"].includes(role)) done("/admin/team", "k:role", true);
+  must(await db().from("memberships").update({ role }).eq("user_id", uid).eq("org_id", m.orgId));
+  await audit(m.orgId, m.email, "member.role", { entity: "user", entityId: uid, details: { role } });
+  done("/admin/team", "k:saved");
+}
+
 export async function removeMember(fd: FormData) {
   const m = await requireMember();
   if (m.role !== "org_admin") throw new Error("Not allowed");
