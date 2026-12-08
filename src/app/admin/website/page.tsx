@@ -84,9 +84,9 @@ export default async function WebsitePage({ searchParams }: PageProps<"/admin/we
                   <label key={k} className={`block ${LONG.has(k) ? "sm:col-span-2" : ""}`}>
                     <span className="label">{L(`ws_${k}` as Key)}</span>
                     {LONG.has(k) ? (
-                      <textarea className="input" dir={dir} rows={2} name={`${lg}_${k}`} defaultValue={own.text?.[k] ?? ""} placeholder={base.home[k]} />
+                      <textarea className="input" dir={dir} rows={2} name={`${lg}_${k}`} defaultValue={own.text?.[k] || base.home[k]} />
                     ) : (
-                      <input className="input" dir={dir} name={`${lg}_${k}`} defaultValue={own.text?.[k] ?? ""} placeholder={base.home[k]} />
+                      <input className="input" dir={dir} name={`${lg}_${k}`} defaultValue={own.text?.[k] || base.home[k]} />
                     )}
                   </label>
                 ))}
@@ -108,7 +108,7 @@ export default async function WebsitePage({ searchParams }: PageProps<"/admin/we
                 <h3 className="font-semibold">{L("wsAbout")}</h3>
                 <label className="block">
                   <span className="label">{L("wsAboutLead")}</span>
-                  <textarea className="input" dir={dir} rows={3} name={`${lg}_about_lead`} defaultValue={own.about?.lead ?? ""} placeholder={base.about.lead} />
+                  <textarea className="input" dir={dir} rows={4} name={`${lg}_about_lead`} defaultValue={own.about?.lead || base.about.lead} />
                 </label>
                 <p className="text-sm text-muted">{L("wsPointsHelp")}</p>
                 {(
@@ -122,7 +122,7 @@ export default async function WebsitePage({ searchParams }: PageProps<"/admin/we
                     <div key={key} className="space-y-2">
                       <label className="block">
                         <span className="label">{L(label)}</span>
-                        <input className="input" dir={dir} name={`${lg}_about_${titleKey}`} defaultValue={own.about?.[titleKey] ?? ""} placeholder={base.about[titleKey]} />
+                        <input className="input" dir={dir} name={`${lg}_about_${titleKey}`} defaultValue={own.about?.[titleKey] || base.about[titleKey]} />
                       </label>
                       {Array.from({ length: ABOUT_POINTS }, (_, i) => (
                         <div key={i} className="grid gap-2 sm:grid-cols-[1fr_2fr]">
