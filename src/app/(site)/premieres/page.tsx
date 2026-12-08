@@ -7,8 +7,9 @@ import { siteContent } from "@/lib/site-settings";
 import { upcomingEvents } from "@/lib/site";
 import { fmt } from "@/lib/time";
 import { PageHero } from "@/components/site";
+import { Mark } from "@/components/brand";
 
-export const metadata: Metadata = { title: "Premieres · PassMaster" };
+export const metadata: Metadata = { title: "Events · PassMaster" };
 
 export default async function PremieresPage() {
   const lang = await getLang();
@@ -59,24 +60,28 @@ export default async function PremieresPage() {
         <div className="space-y-6">
           {c.premieres.past.map((p) => (
             <article key={p.film} className="site-card grid gap-6 md:grid-cols-[200px_1fr]">
-              <div className="relative mx-auto aspect-[522/761] w-40 overflow-hidden rounded-xl border border-gold/30 md:w-full">
-                <Image src={p.poster} alt={p.film} fill sizes="200px" className="object-cover" />
+              <div className="relative mx-auto aspect-[522/761] w-40 overflow-hidden rounded-xl border border-gold/30 bg-gradient-to-br from-[#2a2110] via-[#15130d] to-[#0b0b0f] md:w-full">
+                {p.poster ? (
+                  <Image src={p.poster} alt={p.film} fill sizes="200px" className="object-cover" />
+                ) : (
+                  <div className="flex h-full items-center justify-center"><Mark size={56} /></div>
+                )}
               </div>
               <div className="space-y-3">
                 <h3 className="text-2xl font-bold ltr">{p.film}</h3>
                 <div className="space-y-0.5 text-sm">
-                  <div className="font-semibold text-gold">{p.when}</div>
+                  {p.when && <div className="font-semibold text-gold">{p.when}</div>}
                   <div className="text-white/70">{p.venue}</div>
-                  <div className="text-white/50">{p.partner}</div>
+                  {p.partner && <div className="text-white/50">{p.partner}</div>}
                 </div>
-                <p className="text-white/75">{p.text}</p>
-                <ul className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
+                {p.text && <p className="text-white/75">{p.text}</p>}
+                {p.photos && <ul className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
                   {p.photos.map(([src, alt]) => (
                     <li key={src} className="relative aspect-square overflow-hidden rounded-lg border border-white/10">
                       <Image src={src} alt={alt} title={alt} fill sizes="(min-width: 640px) 180px, 45vw" className="object-cover" />
                     </li>
                   ))}
-                </ul>
+                </ul>}
               </div>
             </article>
           ))}
