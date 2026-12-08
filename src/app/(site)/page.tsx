@@ -5,6 +5,7 @@ import { mediaUrl } from "@/lib/media";
 import { getLang } from "@/lib/server";
 import { siteContent } from "@/lib/site-settings";
 import { nextEvent, upcomingEvents } from "@/lib/site";
+import { pastEvents } from "@/lib/past-events";
 import { fmt } from "@/lib/time";
 import { Mark } from "@/components/brand";
 import { AuthLinkForwarder } from "@/components/client";
@@ -35,6 +36,7 @@ export default async function Home() {
   const { c, show } = await siteContent(lang);
   const events = await upcomingEvents(12);
   const next = events[0];
+  const past = await pastEvents(lang);
 
   return (
     <main>
@@ -142,7 +144,7 @@ export default async function Home() {
       )}
 
       {/* Past events */}
-      {show("history") && (
+      {show("history") && past.length > 0 && (
         <section className="border-t border-white/10 bg-white/[0.02]">
           <div className="mx-auto max-w-6xl px-5 py-20">
             <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
@@ -153,8 +155,8 @@ export default async function Home() {
               <Link href="/premieres" className="btn btn-ghost">{c.home.historyCta} →</Link>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-4">
-              {c.premieres.past.map((p) => (
-                <Link key={p.film} href="/premieres" className="site-card group space-y-3 transition hover:border-gold/50">
+              {past.map((p) => (
+                <Link key={p.id} href="/premieres" className="site-card group space-y-3 transition hover:border-gold/50">
                   <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-gold/30 bg-gradient-to-br from-[#2a2110] via-[#15130d] to-[#0b0b0f]">
                     {p.poster ? (
                       <Image src={p.poster} alt={p.film} fill sizes="(min-width: 768px) 260px, 45vw" className="object-cover" />
@@ -164,7 +166,7 @@ export default async function Home() {
                   </div>
                   <div className="font-semibold group-hover:text-gold ltr">{p.film}</div>
                   {p.when && <div className="text-sm text-gold">{p.when}</div>}
-                  <div className="text-sm text-white/60">{p.venue}</div>
+                  {p.venue && <div className="text-sm text-white/60">{p.venue}</div>}
                 </Link>
               ))}
             </div>

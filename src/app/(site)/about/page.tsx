@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getLang } from "@/lib/server";
-import { content } from "@/lib/site-content";
+import { siteContent } from "@/lib/site-settings";
 import { Logo } from "@/components/brand";
 import { PageHero } from "@/components/site";
 import original from "../../../../public/brand/passmaster-logo-original.webp";
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "About · PassMaster" };
 
 export default async function AboutPage() {
   const lang = await getLang();
-  const c = content(lang);
+  const { c } = await siteContent(lang);
   return (
     <main>
       <PageHero title={c.about.title} sub={c.about.lead} />

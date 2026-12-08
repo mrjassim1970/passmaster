@@ -15,7 +15,10 @@ export const TEXT_KEYS = ["howTitle", "howSub", "whoTitle", "historyTitle", "his
 export type TextKey = (typeof TEXT_KEYS)[number];
 
 export type Film = [year: string, name: string, text: string];
-type PerLang = { text?: Partial<Record<TextKey, string>>; steps?: [string, string][]; films?: Film[] };
+/** About page texts; empty values use the built-in text. */
+export type AboutText = { lead?: string; whatTitle?: string; orgTitle?: string; what?: [string, string][]; org?: [string, string][] };
+export const ABOUT_POINTS = 6;
+type PerLang = { text?: Partial<Record<TextKey, string>>; steps?: [string, string][]; films?: Film[]; about?: AboutText };
 export type SiteSettings = { hide?: Partial<Record<Section, boolean>>; en?: PerLang; ar?: PerLang };
 
 export const loadSiteSettings = cache(async function loadSiteSettings(orgId?: string): Promise<SiteSettings> {
@@ -41,6 +44,14 @@ export async function siteContent(lang: Lang) {
     ...base,
     home: { ...base.home, ...text, steps: own.steps?.length ? own.steps : base.home.steps },
     premieres: { ...base.premieres, films: own.films?.length ? own.films : base.premieres.films },
+    about: {
+      ...base.about,
+      lead: own.about?.lead || base.about.lead,
+      whatTitle: own.about?.whatTitle || base.about.whatTitle,
+      orgTitle: own.about?.orgTitle || base.about.orgTitle,
+      what: own.about?.what?.length ? own.about.what : base.about.what,
+      org: own.about?.org?.length ? own.about.org : base.about.org,
+    },
   };
   const show = (k: Section) => !s.hide?.[k];
   return { c, show };

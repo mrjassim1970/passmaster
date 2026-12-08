@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import { MEDIA_BUCKET, MEDIA_MAX_BYTES, MEDIA_TYPES } from "@/lib/media";
 import { prepareMediaUpload, saveMedia } from "@/app/admin/media-actions";
+import { preparePastUpload, savePastImage } from "@/app/admin/past-actions";
 
 type Labels = { choose: string; uploading: string; failed: string; badType: string; tooBig: string; captionLabel?: string };
 
@@ -27,8 +28,8 @@ async function dimensions(file: File): Promise<{ width: number | null; height: n
   }
 }
 
-/** Uploads straight to storage with a one-time signed URL, then records the image. */
-export function MediaUpload({ eventId, kind, multiple = false, labels, primary = true }: { eventId: string; kind: string; multiple?: boolean; labels: Labels; primary?: boolean }) {
+/** Uploads straight to storage with a one-time signed URL, then records the image (for an event, or a past event when pastId is set). */
+export function MediaUpload({ eventId, pastId, kind, multiple = false, labels, primary = true }: { eventId?: string; pastId?: string; kind: string; multiple?: boolean; labels: Labels; primary?: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [caption, setCaption] = useState("");
@@ -52,11 +53,15 @@ export function MediaUpload({ eventId, kind, multiple = false, labels, primary =
         continue;
       }
       try {
-        const prep = await prepareMediaUpload({ eventId, kind, type: file.type, size: file.size });
+        const prep = pastId
+          ? await preparePastUpload({ pastId, kind, type: file.type, size: file.size })
+          : await prepareMediaUpload({ eventId: eventId ?? "", kind, type: file.type, size: file.size });
         if (!prep.ok) throw new Error(prep.error);
         const up = await bucket().uploadToSignedUrl(prep.path, prep.token, file, { contentType: file.type, cacheControl: "31536000" });
         if (up.error) throw new Error(up.error.message);
-        const saved = await saveMedia({ eventId, kind, path: prep.path, ...(await dimensions(file)), caption: list.length === 1 ? caption : null });
+        const saved = pastId
+          ? await savePastImage({ pastId, kind, path: prep.path })
+          : await saveMedia({ eventId: eventId ?? "", kind, path: prep.path, ...(await dimensions(file)), caption: list.length === 1 ? caption : null });
         if (!saved.ok) throw new Error(saved.error);
       } catch (e) {
         failed = `${file.name}: ${labels.failed}${e instanceof Error && e.message ? ` (${e.message})` : ""}`;

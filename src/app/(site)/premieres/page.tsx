@@ -5,6 +5,7 @@ import { mediaUrl } from "@/lib/media";
 import { getLang } from "@/lib/server";
 import { siteContent } from "@/lib/site-settings";
 import { upcomingEvents } from "@/lib/site";
+import { pastEvents } from "@/lib/past-events";
 import { fmt } from "@/lib/time";
 import { PageHero } from "@/components/site";
 import { Mark } from "@/components/brand";
@@ -15,6 +16,7 @@ export default async function PremieresPage() {
   const lang = await getLang();
   const { c, show } = await siteContent(lang);
   const events = await upcomingEvents();
+  const past = await pastEvents(lang);
 
   return (
     <main>
@@ -50,15 +52,15 @@ export default async function PremieresPage() {
       </section>
 
       {/* Past premieres */}
-      {show("past") && (
+      {show("past") && past.length > 0 && (
       <section className="mx-auto max-w-6xl px-5 pb-16">
         <div className="mb-6 space-y-1">
           <h2 className="text-2xl font-bold">{c.premieres.pastTitle}</h2>
           <p className="text-white/60">{c.premieres.pastSub}</p>
         </div>
         <div className="space-y-6">
-          {c.premieres.past.map((p) => (
-            <article key={p.film} className="site-card grid gap-6 md:grid-cols-[200px_1fr]">
+          {past.map((p) => (
+            <article key={p.id} className="site-card grid gap-6 md:grid-cols-[200px_1fr]">
               <div className="relative mx-auto aspect-[522/761] w-40 overflow-hidden rounded-xl border border-gold/30 bg-gradient-to-br from-[#2a2110] via-[#15130d] to-[#0b0b0f] md:w-full">
                 {p.poster ? (
                   <Image src={p.poster} alt={p.film} fill sizes="200px" className="object-cover" />
@@ -70,14 +72,14 @@ export default async function PremieresPage() {
                 <h3 className="text-2xl font-bold ltr">{p.film}</h3>
                 <div className="space-y-0.5 text-sm">
                   {p.when && <div className="font-semibold text-gold">{p.when}</div>}
-                  <div className="text-white/70">{p.venue}</div>
+                  {p.venue && <div className="text-white/70">{p.venue}</div>}
                   {p.partner && <div className="text-white/50">{p.partner}</div>}
                 </div>
                 {p.text && <p className="text-white/75">{p.text}</p>}
-                {p.photos && <ul className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
-                  {p.photos.map(([src, alt]) => (
+                {p.photos.length > 0 && <ul className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
+                  {p.photos.map((src) => (
                     <li key={src} className="relative aspect-square overflow-hidden rounded-lg border border-white/10">
-                      <Image src={src} alt={alt} title={alt} fill sizes="(min-width: 640px) 180px, 45vw" className="object-cover" />
+                      <Image src={src} alt={p.film} fill sizes="(min-width: 640px) 180px, 45vw" className="object-cover" />
                     </li>
                   ))}
                 </ul>}
