@@ -15,7 +15,6 @@ export default async function PremieresPage() {
   const lang = await getLang();
   const { c, show } = await siteContent(lang);
   const events = await upcomingEvents();
-  const films = c.premieres.films;
 
   return (
     <main>
@@ -85,38 +84,6 @@ export default async function PremieresPage() {
               </div>
             </article>
           ))}
-        </div>
-      </section>
-      )}
-
-      {show("series") && (
-      <section className="border-t border-white/10 bg-white/[0.02]">
-        <div className="mx-auto max-w-6xl px-5 py-16">
-          <div className="mb-10 space-y-2">
-            <h2 className="text-2xl font-bold sm:text-3xl">{c.premieres.seriesTitle}</h2>
-            <p className="text-white/60">{c.premieres.seriesSub}</p>
-          </div>
-          <ol className="relative space-y-8 border-s border-gold/30 ps-8">
-            {films.map(([year, name, text], i) => {
-              const current = i === films.length - 1;
-              return (
-                <li key={year} className="relative">
-                  <span
-                    className={`absolute -start-[41px] top-1.5 h-4 w-4 rounded-full border-2 ${current ? "border-gold bg-gold" : "border-gold bg-[#0b0b0f]"}`}
-                    aria-hidden
-                  />
-                  <div className={`site-card space-y-2 ${current ? "border-gold/50" : ""}`}>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-2xl font-extrabold text-gold tabular-nums">{year}</span>
-                      <span className="text-lg font-semibold ltr">{name}</span>
-                      {current && <span className="pill bg-gold/20 text-gold">{c.premieres.youAreHere}</span>}
-                    </div>
-                    <p className="text-white/70">{text}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
         </div>
       </section>
       )}

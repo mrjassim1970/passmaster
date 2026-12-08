@@ -8,7 +8,7 @@ import { ConfirmButton } from "@/components/client";
 import { resetWebsite, saveWebsite } from "../website-actions";
 
 const HOME: Section[] = ["countdown", "sponsors", "gallery", "how", "who", "history", "cta"];
-const PREMIERES: Section[] = ["past", "series"];
+const PREMIERES: Section[] = ["past"];
 const LONG = new Set(["howSub", "historySub", "ctaSub"]);
 
 export default async function WebsitePage({ searchParams }: PageProps<"/admin/website">) {
@@ -90,27 +90,6 @@ export default async function WebsitePage({ searchParams }: PageProps<"/admin/we
                     </label>
                   </div>
                 ))}
-              </div>
-
-              <div className="space-y-2 border-t border-line pt-4">
-                <h3 className="font-semibold">{L("wsFilms")}</h3>
-                <p className="text-sm text-muted">{L("wsFilmsHelp")}</p>
-                <div className="hidden gap-2 text-xs text-muted sm:grid sm:grid-cols-[5rem_1fr_2fr]">
-                  <span>{L("wsYear")}</span>
-                  <span>{L("wsFilmName")}</span>
-                  <span>{L("wsFilmText")}</span>
-                </div>
-                {Array.from({ length: 6 }, (_, i) => {
-                  const f = (own.films?.length ? own.films : base.premieres.films)[i];
-
-                  return (
-                    <div key={i} className="grid gap-2 sm:grid-cols-[5rem_1fr_2fr]">
-                      <input className="input ltr" name={`${lg}_film${i}_y`} defaultValue={f?.[0] ?? ""} placeholder={L("wsYear")} maxLength={12} />
-                      <input className="input" dir={dir} name={`${lg}_film${i}_n`} defaultValue={f?.[1] ?? ""} placeholder={L("wsFilmName")} />
-                      <input className="input" dir={dir} name={`${lg}_film${i}_t`} defaultValue={f?.[2] ?? ""} placeholder={L("wsFilmText")} />
-                    </div>
-                  );
-                })}
               </div>
             </section>
           );
