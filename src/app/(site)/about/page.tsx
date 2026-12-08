@@ -25,6 +25,16 @@ export default async function AboutPage() {
             </div>
           ))}
         </div>
+
+        <h2 className="mb-8 mt-16 text-2xl font-bold">{c.about.orgTitle}</h2>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {c.about.org.map(([h, p]) => (
+            <div key={h} className="site-card space-y-2">
+              <h3 className="text-lg font-semibold text-gold">{h}</h3>
+              <p className="text-sm text-white/70">{p}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="border-t border-white/10 bg-white/[0.02]">
