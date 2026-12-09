@@ -12,6 +12,19 @@ import { EVENT_TABS } from "@/lib/event-tabs";
 import { EventWhere } from "@/components/event-where";
 import { EVENT_TYPES, eventTypeKey, whereLabels } from "@/lib/event-types";
 
+/**
+ * Current events (open, not yet over) come first, soonest at the top; closed and past ones are folded away below.
+ * An event counts as over 12 hours after it starts, the same rule as the public website.
+ */
+function splitEvents(events: EventRow[]) {
+  const over = Date.now() - 12 * 3600_000;
+  const isCurrent = (e: EventRow) => e.status === "active" && (!e.starts_at || new Date(e.starts_at).getTime() >= over);
+  return {
+    current: events.filter(isCurrent).sort((a, b) => (a.starts_at ?? "9999").localeCompare(b.starts_at ?? "9999")),
+    earlier: events.filter((e) => !isCurrent(e)),
+  };
+}
+
 export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const m = await requireMember();
   const lang = await getLang();
@@ -25,13 +38,8 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const posters = new Map((posterRows as { event_id: string; path: string }[]).map((p) => [p.event_id, p.path]));
   const [venues, halls] = await Promise.all([listVenues(m.orgId), listHalls(m.orgId)]);
   const canCreate = can(m, "events");
-  return (
-    <div className="space-y-6">
-      <Flash lang={lang} msg={sp.msg as string} err={sp.err as string} />
-      <h1 className="text-2xl font-bold">{t(lang, "events")}</h1>
-      <div className="grid gap-3">
-        {events.length === 0 && <p className="text-muted">{t(lang, "emptyList")}</p>}
-        {events.map((e) => (
+  const { current, earlier } = splitEvents(events);
+  const card = (e: EventRow) => (
           <div key={e.id} className="card flex flex-col gap-3 hover:border-brand">
             <Link href={`/admin/events/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3">
               {posters.get(e.id) && (
@@ -59,8 +67,23 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
               ))}
             </nav>
           </div>
-        ))}
+  );
+  return (
+    <div className="space-y-6">
+      <Flash lang={lang} msg={sp.msg as string} err={sp.err as string} />
+      <h1 className="text-2xl font-bold">{t(lang, "events")}</h1>
+      <div className="grid gap-3">
+        {current.length === 0 && <p className="text-muted">{t(lang, "noCurrentEvents")}</p>}
+        {current.map(card)}
       </div>
+      {earlier.length > 0 && (
+        <details className="card">
+          <summary className="cursor-pointer font-semibold">
+            {t(lang, "closedPastEvents")} ({earlier.length})
+          </summary>
+          <div className="mt-3 grid gap-3">{earlier.map(card)}</div>
+        </details>
+      )}
       {canCreate && (
         <form action={createEvent} className="card grid sm:grid-cols-2 gap-3">
           <h2 className="font-semibold sm:col-span-2">{t(lang, "newEvent")}</h2>
