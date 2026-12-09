@@ -2,16 +2,18 @@ import "server-only";
 import { db, must } from "./supabase";
 import { can, type Member } from "./server";
 import { parseLayout, type Layout } from "./layout";
+import type { VenueType } from "./event-types";
 
-// Cinemas and their halls: set up once in Admin → Cinemas, picked from drop-down lists everywhere else.
+// Venues (cinemas, theatres, concert halls, arenas …) and their halls: set up once in Admin → Venues,
+// picked from drop-down lists everywhere else.
 
-export type Venue = { id: string; name: string; address: string | null; map_url: string | null };
+export type Venue = { id: string; name: string; address: string | null; map_url: string | null; type: VenueType };
 export type Hall = { id: string; venue_id: string; name: string; capacity: number | null; seating_mode: "seated" | "free"; sort: number; layout: Layout | null };
 
 export const canManageVenues = (m: Member) => can(m, "venues");
 
 export async function listVenues(orgId: string): Promise<Venue[]> {
-  return must(await db().from("venues").select("id,name,address,map_url").eq("org_id", orgId).order("name")) as Venue[];
+  return must(await db().from("venues").select("id,name,address,map_url,type").eq("org_id", orgId).order("name")) as Venue[];
 }
 
 export async function listHalls(orgId: string, venueId?: string | null): Promise<Hall[]> {

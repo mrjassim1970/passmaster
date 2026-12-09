@@ -7,6 +7,7 @@ import { audit, requireMember } from "@/lib/server";
 import { canManageVenues, type Hall, type Venue } from "@/lib/venues";
 import { layoutTotal, parseLayout, seatedTotal, textToRows, type Layout } from "@/lib/layout";
 import { VENUE_PRESETS } from "@/lib/venue-presets";
+import { asVenueType } from "@/lib/event-types";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => s(fd, k) || null;
@@ -31,13 +32,13 @@ const capacity = (fd: FormData) => {
 export async function saveVenue(fd: FormData) {
   const m = await requireManager();
   const id = s(fd, "venue_id");
-  const row = { name: s(fd, "name").slice(0, 120), address: opt(fd, "address"), map_url: opt(fd, "map_url") };
+  const row = { name: s(fd, "name").slice(0, 120), address: opt(fd, "address"), map_url: opt(fd, "map_url"), type: asVenueType(s(fd, "type")) };
   if (!row.name) done("k:venueName", true);
   const { error } = id
     ? await db().from("venues").update(row).eq("id", id).eq("org_id", m.orgId)
     : await db().from("venues").insert({ ...row, org_id: m.orgId });
   if (error) done(error.code === "23505" ? "k:venueTaken" : error.message, true);
-  // keep the events that use this cinema in step
+  // keep the events that use this venue in step
   if (id) must(await db().from("events").update({ venue: row.name, address: row.address, map_url: row.map_url }).eq("venue_id", id).eq("org_id", m.orgId));
   await audit(m.orgId, m.email, id ? "venue.update" : "venue.create", { entity: "venue", entityId: id || undefined, details: row });
   done("k:saved");
@@ -99,7 +100,7 @@ export async function addPresetVenue(fd: FormData) {
   const p = VENUE_PRESETS.find((x) => x.key === s(fd, "preset"));
   if (!p) done("k:pickVenue", true);
   let venue = must(await db().from("venues").select("id").eq("org_id", m.orgId).eq("name", p.name).maybeSingle()) as { id: string } | null;
-  if (!venue) venue = must(await db().from("venues").insert({ org_id: m.orgId, name: p.name, address: p.address, map_url: p.map_url }).select("id").single()) as { id: string };
+  if (!venue) venue = must(await db().from("venues").insert({ org_id: m.orgId, name: p.name, type: p.type, address: p.address, map_url: p.map_url }).select("id").single()) as { id: string };
   const existing = new Set((must(await db().from("venue_halls").select("name").eq("venue_id", venue.id)) as { name: string }[]).map((h) => h.name));
   const add = p.halls.filter((h) => !existing.has(h.name));
   if (add.length)

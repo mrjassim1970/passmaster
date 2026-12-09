@@ -9,6 +9,7 @@ import { encrypt, newEventKeys, randomShortId, randomToken, sha256hex, sixDigitP
 import { localInputToIso } from "@/lib/time";
 import { allocateSeats, guestLinkHash, hostLinkHash, issueTickets, type Screening } from "@/lib/tickets";
 import { layoutSeats, layoutTotal } from "@/lib/layout";
+import { asEventType } from "@/lib/event-types";
 import { cleanLayout } from "@/lib/venues";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -79,7 +80,9 @@ export async function createEvent(fd: FormData) {
         short_id: randomShortId(),
         code,
         name: s(fd, "name"),
-        movie_title: opt(fd, "movie_title"),
+        type: asEventType(s(fd, "type")),
+        // only films have a film title
+        movie_title: s(fd, "type") === "movie" ? opt(fd, "movie_title") : null,
         venue_id: venue?.id ?? null,
         venue: venue?.name ?? opt(fd, "venue"),
         address: venue?.address ?? null,
@@ -118,8 +121,9 @@ export async function updateEvent(fd: FormData) {
   const switched = !!venue && venue.id !== ev.venue_id;
   const patch = {
     name: s(fd, "name") || ev.name,
+    ...(fd.has("type") && { type: asEventType(s(fd, "type")) }),
     movie_title: opt(fd, "movie_title"),
-    // picking a cinema fills its name, address and map; the address and map can still be changed for this event
+    // picking a venue fills its name, address and map; the address and map can still be changed for this event
     ...(venue !== undefined && { venue_id: venue?.id ?? null }),
     venue: venue?.name ?? opt(fd, "venue") ?? (venue === null ? null : ev.venue),
     address: switched ? venue!.address : (opt(fd, "address") ?? venue?.address ?? null),

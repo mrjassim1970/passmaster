@@ -9,6 +9,8 @@ import { pastEvents } from "@/lib/past-events";
 import { fmt } from "@/lib/time";
 import { PageHero } from "@/components/site";
 import { Mark } from "@/components/brand";
+import { t } from "@/lib/i18n";
+import { eventTypeKey } from "@/lib/event-types";
 
 export const metadata: Metadata = { title: "Events · PassMaster" };
 
@@ -40,6 +42,7 @@ export default async function PremieresPage() {
                   </div>
                 )}
                 <div className="space-y-1">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-gold">{t(lang, eventTypeKey(e.type))}</div>
                   <div className="text-xl font-semibold group-hover:text-gold ltr">{e.movie_title || e.name}</div>
                   {e.movie_title && e.name !== e.movie_title && <div className="text-sm text-white/70">{e.name}</div>}
                   <div className="text-sm text-white/60">{fmt(e.starts_at, e.time_zone, lang)}</div>

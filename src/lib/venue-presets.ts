@@ -1,11 +1,12 @@
 import { fanRows, rowLetters, ZONE_COLORS as C, type Layout } from "./layout";
+import type { VenueType } from "./event-types";
 
 // Ready-made venues with their halls and seat plans.
 // Seat counts per level come from the venues' published technical sheets; exact row and seat numbering
 // is not published, so rows here are realistic approximations. Check against the venue's own plan before a real show.
 
 export type PresetHall = { name: string; layout: Layout };
-export type VenuePreset = { key: string; name: string; address: string; map_url: string | null; halls: PresetHall[] };
+export type VenuePreset = { key: string; name: string; type: VenueType; address: string; map_url: string | null; halls: PresetHall[] };
 
 const JACC_NOTE = "Seat counts per level from the JACC venue sheet (2017). Row numbering is approximate.";
 
@@ -13,6 +14,7 @@ export const VENUE_PRESETS: VenuePreset[] = [
   {
     key: "jacc",
     name: "Sheikh Jaber Al-Ahmad Cultural Centre (JACC)",
+    type: "cultural_centre",
     address: "Gulf Road, Kuwait City",
     map_url: null,
     halls: [
@@ -50,6 +52,7 @@ export const VENUE_PRESETS: VenuePreset[] = [
   {
     key: "arena",
     name: "The Arena Kuwait",
+    type: "arena",
     address: "360 Mall, South Surra, Kuwait",
     map_url: null,
     halls: [

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { SeatMap } from "@/components/seat-map";
 import { layoutTotal, seatedTotal, standingTotal } from "@/lib/layout";
 import { VENUE_PRESETS } from "@/lib/venue-presets";
+import { VENUE_TYPES, venueTypeKey } from "@/lib/event-types";
 
 export default async function VenuesPage({ searchParams }: PageProps<"/admin/venues">) {
   const m = await requireMember();
@@ -27,6 +28,15 @@ export default async function VenuesPage({ searchParams }: PageProps<"/admin/ven
     <>
       <Field label={L("venueName")}>
         <input className="input" name="name" required maxLength={120} defaultValue={v?.name ?? ""} placeholder="Grand Cinemas, Al Hamra Tower" />
+      </Field>
+      <Field label={L("venueType")}>
+        <select className="input" name="type" defaultValue={v?.type ?? "cinema"}>
+          {VENUE_TYPES.map((vt) => (
+            <option key={vt} value={vt}>
+              {L(venueTypeKey(vt))}
+            </option>
+          ))}
+        </select>
       </Field>
       <Field label={L("address")}>
         <input className="input" name="address" defaultValue={v?.address ?? ""} />
@@ -74,13 +84,13 @@ export default async function VenuesPage({ searchParams }: PageProps<"/admin/ven
         const hs = halls.filter((h) => h.venue_id === v.id);
         return (
           <section key={v.id} className="card space-y-4">
-            <form action={saveVenue} className="grid items-end gap-3 sm:grid-cols-3">
+            <form action={saveVenue} className="grid items-end gap-3 sm:grid-cols-2">
               <input type="hidden" name="venue_id" value={v.id} />
               <fieldset disabled={!edit} className="contents">
                 {venueFields(v)}
               </fieldset>
               {edit && (
-                <div className="sm:col-span-3">
+                <div className="sm:col-span-2">
                   <button className="btn btn-sm">{L("save")}</button>
                 </div>
               )}
@@ -157,10 +167,10 @@ export default async function VenuesPage({ searchParams }: PageProps<"/admin/ven
       )}
 
       {edit && (
-        <form action={saveVenue} className="card grid items-end gap-3 sm:grid-cols-3">
-          <h2 className="font-semibold sm:col-span-3">{L("newVenue")}</h2>
+        <form action={saveVenue} className="card grid items-end gap-3 sm:grid-cols-2">
+          <h2 className="font-semibold sm:col-span-2">{L("newVenue")}</h2>
           {venueFields()}
-          <div className="sm:col-span-3">
+          <div className="sm:col-span-2">
             <button className="btn btn-primary">{L("add")}</button>
           </div>
         </form>

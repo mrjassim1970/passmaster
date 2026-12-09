@@ -9,12 +9,14 @@ import { Field, Flash } from "@/components/server";
 import { createEvent } from "./actions";
 import { listHalls, listVenues } from "@/lib/venues";
 import { EVENT_TABS } from "@/lib/event-tabs";
+import { EventWhere } from "@/components/event-where";
+import { EVENT_TYPES, eventTypeKey, whereLabels } from "@/lib/event-types";
 
 export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const m = await requireMember();
   const lang = await getLang();
   const sp = await searchParams;
-  const events = (must(await db().from("events").select("id,name,code,movie_title,venue,starts_at,status,time_zone").eq("org_id", m.orgId).order("starts_at", { ascending: false })) as EventRow[]).filter(
+  const events = (must(await db().from("events").select("id,name,code,type,movie_title,venue,starts_at,status,time_zone").eq("org_id", m.orgId).order("starts_at", { ascending: false })) as EventRow[]).filter(
     (e) => canSeeEvent(m, e.id),
   );
   const posterRows = events.length
@@ -41,6 +43,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                 <span className="block font-semibold leading-snug">{e.name}</span>
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                   <span className="pill ltr">{e.code}</span>
+                  <span className="pill">{t(lang, eventTypeKey(e.type))}</span>
                   <span className={`pill ${e.status === "active" ? "pill-green" : ""}`}>{t(lang, e.status)}</span>
                   <span>{fmt(e.starts_at, e.time_zone, lang)}</span>
                 </span>
@@ -61,52 +64,40 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
       {canCreate && (
         <form action={createEvent} className="card grid sm:grid-cols-2 gap-3">
           <h2 className="font-semibold sm:col-span-2">{t(lang, "newEvent")}</h2>
-          <Field label={t(lang, "eventName")}>
-            <input className="input" name="name" required placeholder="The Angry Birds Movie 3 — Premiere" />
-          </Field>
-          <Field label={t(lang, "codePrefix")} help={t(lang, "codePrefixHelp")}>
-            <input className="input ltr uppercase" name="code" required maxLength={5} placeholder="AB3" />
-          </Field>
-          <Field label={t(lang, "movieTitle")}>
-            <input className="input" name="movie_title" />
-          </Field>
+          {/* type first, then where, then the name */}
           {venues.length ? (
+            <EventWhere
+              venues={venues}
+              halls={halls.map((h) => ({ id: h.id, venue_id: h.venue_id, name: h.name, capacity: h.capacity, hasLayout: !!h.layout }))}
+              labels={whereLabels(lang)}
+              defaults={{ type: "concert", venueId: venues.length === 1 ? venues[0].id : "" }}
+              venueRequired
+            />
+          ) : (
             <>
-              <Field label={t(lang, "cinema")}>
-                <select className="input" name="venue_id" required defaultValue={venues.length === 1 ? venues[0].id : ""}>
-                  <option value="" disabled>
-                    {t(lang, "pickVenue")}
-                  </option>
-                  {venues.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name}
+              <Field label={t(lang, "eventType")}>
+                <select className="input" name="type" defaultValue="concert">
+                  {EVENT_TYPES.map((x) => (
+                    <option key={x} value={x}>
+                      {t(lang, eventTypeKey(x))}
                     </option>
                   ))}
                 </select>
               </Field>
-              <Field label={t(lang, "hall")}>
-                <select className="input" name="hall_id" defaultValue="">
-                  <option value="">{t(lang, "pickHall")}</option>
-                  {venues.map((v) => (
-                    <optgroup key={v.id} label={v.name}>
-                      {halls
-                        .filter((h) => h.venue_id === v.id)
-                        .map((h) => (
-                          <option key={h.id} value={h.id}>
-                            {h.name}
-                            {h.capacity ? ` · ${h.capacity}` : ""}
-                          </option>
-                        ))}
-                    </optgroup>
-                  ))}
-                </select>
+              <Field label={t(lang, "cinema")} help={t(lang, "noVenuesYet")}>
+                <input className="input" name="venue" placeholder="Grand Cinemas, Al Hamra Tower" />
+              </Field>
+              <Field label={t(lang, "movieTitle")}>
+                <input className="input" name="movie_title" />
               </Field>
             </>
-          ) : (
-            <Field label={t(lang, "cinema")} help={t(lang, "noVenuesYet")}>
-              <input className="input" name="venue" placeholder="Grand Cinemas, Al Hamra Tower" />
-            </Field>
           )}
+          <Field label={t(lang, "eventName")}>
+            <input className="input" name="name" required placeholder="Concert Night — Live" />
+          </Field>
+          <Field label={t(lang, "codePrefix")} help={t(lang, "codePrefixHelp")}>
+            <input className="input ltr uppercase" name="code" required maxLength={5} placeholder="CN26" />
+          </Field>
           <Field label={t(lang, "startsAt")}>
             <input className="input ltr" name="starts_at" type="datetime-local" />
           </Field>

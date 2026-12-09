@@ -1,5 +1,6 @@
 import { audit, getLang, requireEvent } from "@/lib/server";
 import { t } from "@/lib/i18n";
+import { eventTypeKey } from "@/lib/event-types";
 import { fmt } from "@/lib/time";
 import { loadReport } from "@/lib/report";
 import { xlsx, type Cell } from "@/lib/xlsx";
@@ -16,6 +17,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/admin/events/[id]/r
   const summary: Cell[][] = [
     [L("reportSummary"), ""],
     [L("events"), ev.movie_title || ev.name],
+    [L("eventType"), L(eventTypeKey(ev.type))],
     [L("venue"), ev.venue],
     [L("dateTime"), fmt(ev.starts_at, ev.time_zone, lang)],
     [t(lang, "updatedAt", { time: fmt(r.generatedAt, ev.time_zone, lang) })],

@@ -8,6 +8,8 @@ import type { Screening } from "@/lib/tickets";
 import { saveScreening, setEventStatus, updateEvent } from "../../actions";
 import Link from "next/link";
 import { canManageVenues, listHalls, listVenues } from "@/lib/venues";
+import { EventWhere } from "@/components/event-where";
+import { asEventType, EVENT_TYPES, eventTypeKey, whereLabels } from "@/lib/event-types";
 
 export default async function EventOverview({ params, searchParams }: PageProps<"/admin/events/[id]">) {
   const { id } = await params;
@@ -98,26 +100,36 @@ export default async function EventOverview({ params, searchParams }: PageProps<
         <Field label={t(lang, "eventName")}>
           <input className="input" name="name" defaultValue={ev.name} required />
         </Field>
-        <Field label={t(lang, "movieTitle")}>
-          <input className="input" name="movie_title" defaultValue={ev.movie_title ?? ""} />
-        </Field>
         {venues.length ? (
-          <Field label={t(lang, "cinema")}>
-            <select className="input" name="venue_id" defaultValue={ev.venue_id ?? ""}>
-              <option value="">{ev.venue_id ? "—" : (ev.venue ?? t(lang, "pickVenue"))}</option>
-              {venues.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
+          <>
+            <EventWhere
+              venues={venues}
+              labels={whereLabels(lang)}
+              defaults={{ type: asEventType(ev.type), venueId: ev.venue_id, movieTitle: ev.movie_title }}
+              showHall={false}
+              legacyVenue={ev.venue_id ? "—" : ev.venue}
+            />
             {!ev.venue_id && ev.venue && <input type="hidden" name="venue" value={ev.venue} />}
-            {manageLink}
-          </Field>
+            <div className="flex items-end">{manageLink}</div>
+          </>
         ) : (
-          <Field label={t(lang, "venue")} help={t(lang, "noVenuesYet")}>
-            <input className="input" name="venue" defaultValue={ev.venue ?? ""} />
-          </Field>
+          <>
+            <Field label={t(lang, "eventType")}>
+              <select className="input" name="type" defaultValue={ev.type}>
+                {EVENT_TYPES.map((x) => (
+                  <option key={x} value={x}>
+                    {t(lang, eventTypeKey(x))}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t(lang, "venue")} help={t(lang, "noVenuesYet")}>
+              <input className="input" name="venue" defaultValue={ev.venue ?? ""} />
+            </Field>
+            <Field label={t(lang, "movieTitle")}>
+              <input className="input" name="movie_title" defaultValue={ev.movie_title ?? ""} />
+            </Field>
+          </>
         )}
         <Field label={t(lang, "address")}>
           <input className="input" name="address" defaultValue={ev.address ?? ""} />

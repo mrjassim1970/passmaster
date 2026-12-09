@@ -6,6 +6,7 @@ import { EMPTY_MEDIA, groupMedia, type EventMedia, type MediaItem } from "@/lib/
 export type PublicEvent = {
   id: string;
   name: string;
+  type: string; // concert, play, movie, other
   movie_title: string | null;
   venue: string | null;
   address: string | null;
@@ -18,7 +19,7 @@ export type PublicEvent = {
   media: EventMedia;
 };
 
-const COLS = "id,name,movie_title,venue,address,map_url,starts_at,time_zone,notes,notes_ar";
+const COLS = "id,name,type,movie_title,venue,address,map_url,starts_at,time_zone,notes,notes_ar";
 
 /** Active events that have not finished yet (kept on show until 12 hours after the start). Public fields only. */
 export const upcomingEvents = cache(async function upcomingEvents(limit = 6): Promise<PublicEvent[]> {
