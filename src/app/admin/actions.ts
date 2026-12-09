@@ -8,6 +8,8 @@ import { assignableRoles, audit, can, PERMS, requireEvent, requireMember, siteUr
 import { encrypt, newEventKeys, randomShortId, randomToken, sha256hex, sixDigitPin } from "@/lib/crypto";
 import { localInputToIso } from "@/lib/time";
 import { allocateSeats, guestLinkHash, hostLinkHash, issueTickets, type Screening } from "@/lib/tickets";
+import { layoutSeats, layoutTotal } from "@/lib/layout";
+import { cleanLayout } from "@/lib/venues";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => s(fd, k) || null;
@@ -25,7 +27,7 @@ function done(path: string, msg?: string, isErr = false): never {
 const evPath = (id: string, sub = "") => `/admin/events/${id}${sub}`;
 
 type VenueRow = { id: string; name: string; address: string | null; map_url: string | null };
-type HallRow = { id: string; venue_id: string; name: string; capacity: number | null; seating_mode: "seated" | "free" };
+type HallRow = { id: string; venue_id: string; name: string; capacity: number | null; seating_mode: "seated" | "free"; layout: unknown };
 
 async function pickVenue(orgId: string, id: string) {
   if (!id) return null;
@@ -34,8 +36,28 @@ async function pickVenue(orgId: string, id: string) {
 
 async function pickHall(orgId: string, id: string, venueId: string | null) {
   if (!id || !venueId) return null;
-  return (await db().from("venue_halls").select("id,venue_id,name,capacity,seating_mode").eq("id", id).eq("org_id", orgId).eq("venue_id", venueId).maybeSingle())
+  return (await db().from("venue_halls").select("id,venue_id,name,capacity,seating_mode,layout").eq("id", id).eq("org_id", orgId).eq("venue_id", venueId).maybeSingle())
     .data as HallRow | null;
+}
+
+/**
+ * Copies a hall's seat layout onto a screening: the plan is stored on the screening (so later edits to the hall
+ * don't change this event) and every numbered seat is created with its zone. Seats that already exist are kept.
+ */
+async function applyLayout(orgId: string, screeningId: string, raw: unknown) {
+  const layout = cleanLayout(raw);
+  if (!layout) return null;
+  const seats = layoutSeats(layout).map((x) => ({ ...x, org_id: orgId, screening_id: screeningId }));
+  for (let i = 0; i < seats.length; i += 500) {
+    must(await db().from("seats").upsert(seats.slice(i, i + 500), { onConflict: "screening_id,label", ignoreDuplicates: true }));
+  }
+  must(
+    await db()
+      .from("screenings")
+      .update({ layout, capacity: Math.min(layoutTotal(layout), 10000), seating_mode: seats.length ? "seated" : "free" })
+      .eq("id", screeningId),
+  );
+  return { seats: seats.length, total: layoutTotal(layout) };
 }
 
 // ---------------- events ----------------
@@ -70,15 +92,22 @@ export async function createEvent(fd: FormData) {
       .select("id")
       .single(),
   ) as { id: string };
-  await db().from("screenings").insert({
-    org_id: m.orgId,
-    event_id: ev.id,
-    name: hall?.name ?? "Hall 1",
-    hall_id: hall?.id ?? null,
-    capacity: hall?.capacity ?? null,
-    seating_mode: hall?.seating_mode ?? "seated",
-    starts_at: localInputToIso(s(fd, "starts_at"), tz),
-  });
+  const sc = must(
+    await db()
+      .from("screenings")
+      .insert({
+        org_id: m.orgId,
+        event_id: ev.id,
+        name: hall?.name ?? "Hall 1",
+        hall_id: hall?.id ?? null,
+        capacity: hall?.capacity ?? null,
+        seating_mode: hall?.seating_mode ?? "seated",
+        starts_at: localInputToIso(s(fd, "starts_at"), tz),
+      })
+      .select("id")
+      .single(),
+  ) as { id: string };
+  if (hall?.layout) await applyLayout(m.orgId, sc.id, hall.layout);
   await audit(m.orgId, m.email, "event.create", { eventId: ev.id, entity: "event", entityId: ev.id });
   redirect(evPath(ev.id));
 }
@@ -199,6 +228,17 @@ export async function importSeats(fd: FormData) {
   await audit(m.orgId, m.email, "seats.import", { eventId: ev.id, entity: "screening", entityId: sc.id, details: { count: list.length } });
   revalidatePath(evPath(ev.id, "/seats"));
   redirect(evPath(ev.id, `/seats?s=${sc.id}`));
+}
+
+export async function loadHallLayout(fd: FormData) {
+  const { m, ev, sc } = await requireScreening(fd);
+  const hall = sc.hall_id ? await pickHall(m.orgId, sc.hall_id, ev.venue_id) : null;
+  const path = evPath(ev.id, `/seats?s=${sc.id}`);
+  if (!hall?.layout) done(path, "k:noLayout", true);
+  const r = await applyLayout(m.orgId, sc.id, hall.layout);
+  if (!r) done(path, "k:noLayout", true);
+  await audit(m.orgId, m.email, "seats.layout", { eventId: ev.id, entity: "screening", entityId: sc.id, details: { hall: hall.name, ...r } });
+  done(path, "k:layoutLoaded");
 }
 
 export async function cycleSeat(fd: FormData) {

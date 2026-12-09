@@ -5,7 +5,9 @@ import { t } from "@/lib/i18n";
 import { ConfirmButton } from "@/components/client";
 import { Field, Flash } from "@/components/server";
 import type { Screening, Seat } from "@/lib/tickets";
-import { allocate, clearSeats, cycleSeat, generateSeats, importSeats } from "../../../actions";
+import { allocate, clearSeats, cycleSeat, generateSeats, importSeats, loadHallLayout } from "../../../actions";
+import { SeatMap } from "@/components/seat-map";
+import { cleanLayout } from "@/lib/venues";
 
 export default async function SeatsPage({ params, searchParams }: PageProps<"/admin/events/[id]/seats">) {
   const { id } = await params;
@@ -21,6 +23,12 @@ export default async function SeatsPage({ params, searchParams }: PageProps<"/ad
     db().from("tickets").select("seat_id, status, guests(name)").eq("screening_id", sc.id).in("status", ["active", "checked_in"]).not("seat_id", "is", null),
   ]);
   const seats = must(seatsRes) as Seat[];
+  const layout = cleanLayout(sc.layout);
+  const byLabel = new Map(seats.map((x) => [x.label, x]));
+  // the hall this screening uses, when it has a seat layout that can be loaded
+  const hall = sc.hall_id
+    ? ((await db().from("venue_halls").select("name").eq("id", sc.hall_id).not("layout", "is", null).maybeSingle()).data as { name: string } | null)
+    : null;
   const taken = new Map(
     (must(ticketsRes) as unknown as { seat_id: string; status: string; guests: { name: string } | null }[]).map((x) => [x.seat_id, x]),
   );
@@ -35,6 +43,42 @@ export default async function SeatsPage({ params, searchParams }: PageProps<"/ad
       <input type="hidden" name="screening_id" value={sc.id} />
     </>
   );
+  /** One seat: click to cycle available → held → blocked; assigned seats show the guest. Free seats take their zone colour. */
+  const seatCell = (s: Seat, zoneColor?: string) => {
+    const tk = taken.get(s.id);
+    const cls = tk
+      ? tk.status === "checked_in"
+        ? "bg-green-600 text-white"
+        : "bg-blue-600 text-white"
+      : s.status === "held"
+        ? "bg-amber-300"
+        : s.status === "blocked"
+          ? "bg-red-300 line-through"
+          : "bg-white";
+    const style = !tk && s.status === "available" && zoneColor ? { background: zoneColor + "33", borderColor: zoneColor } : undefined;
+    const title = `${s.label} · ${s.zone}${tk?.guests ? " · " + tk.guests.name : ""}`;
+    return edit && !tk ? (
+      <form key={s.id} action={cycleSeat}>
+        {hidden}
+        <input type="hidden" name="seat_id" value={s.id} />
+        <button title={title} style={style} className={`w-8 h-7 text-[10px] border border-line rounded ${cls}`}>
+          {s.number}
+        </button>
+      </form>
+    ) : (
+      <span key={s.id} title={title} style={style} className={`w-8 h-7 text-[10px] border border-line rounded inline-flex items-center justify-center ${cls}`}>
+        {s.number}
+      </span>
+    );
+  };
+
+  const loadForm = edit && hall && (
+    <form action={loadHallLayout} className="card flex flex-wrap items-center gap-3">
+      {hidden}
+      <p className="flex-1 text-sm text-muted">{t(lang, "loadHallLayoutHelp", { hall: hall.name })}</p>
+      <button className="btn btn-sm">{t(lang, "loadHallLayout")}</button>
+    </form>
+  );
 
   return (
     <div className="space-y-4">
@@ -47,10 +91,13 @@ export default async function SeatsPage({ params, searchParams }: PageProps<"/ad
         ))}
       </div>
       {sc.seating_mode === "free" ? (
-        <p className="card text-muted">
-          {t(lang, "freeSeating")}
-          {sc.capacity ? ` · ${t(lang, "capacity")}: ${sc.capacity}` : ""}
-        </p>
+        <>
+          <p className="card text-muted">
+            {t(lang, "freeSeating")}
+            {sc.capacity ? ` · ${t(lang, "capacity")}: ${sc.capacity}` : ""}
+          </p>
+          {loadForm}
+        </>
       ) : (
         <>
           <div className="card space-y-2">
@@ -71,42 +118,30 @@ export default async function SeatsPage({ params, searchParams }: PageProps<"/ad
               )}
             </div>
             {edit && <p className="text-xs text-muted">{t(lang, "seatClickHelp")}</p>}
+            {layout ? (
+              <SeatMap
+                layout={layout}
+                stageLabel={t(lang, "stage")}
+                seat={({ label, color }) => {
+                  const s = byLabel.get(label);
+                  if (!s) return <span className="inline-block h-6 w-7" />; // seat removed from this event
+                  return seatCell(s, color);
+                }}
+              />
+            ) : (
             <div className="overflow-x-auto ltr" dir="ltr">
               <div className="space-y-1 min-w-max">
                 {rowNames.map((r) => (
                   <div key={r} className="flex items-center gap-1">
                     <span className="w-6 text-xs text-muted text-right">{r}</span>
-                    {rows.get(r)!.map((s) => {
-                      const tk = taken.get(s.id);
-                      const cls = tk
-                        ? tk.status === "checked_in"
-                          ? "bg-green-600 text-white"
-                          : "bg-blue-600 text-white"
-                        : s.status === "held"
-                          ? "bg-amber-300"
-                          : s.status === "blocked"
-                            ? "bg-red-300 line-through"
-                            : "bg-white";
-                      const title = `${s.label} · ${s.zone}${tk?.guests ? " · " + tk.guests.name : ""}`;
-                      return edit && !tk ? (
-                        <form key={s.id} action={cycleSeat}>
-                          {hidden}
-                          <input type="hidden" name="seat_id" value={s.id} />
-                          <button title={title} className={`w-8 h-7 text-[10px] border border-line rounded ${cls}`}>
-                            {s.number}
-                          </button>
-                        </form>
-                      ) : (
-                        <span key={s.id} title={title} className={`w-8 h-7 text-[10px] border border-line rounded inline-flex items-center justify-center ${cls}`}>
-                          {s.number}
-                        </span>
-                      );
-                    })}
+                    {rows.get(r)!.map((s) => seatCell(s))}
                   </div>
                 ))}
               </div>
             </div>
+            )}
           </div>
+          {loadForm}
           {edit && (
             <div className="grid md:grid-cols-2 gap-4">
               <form action={generateSeats} className="card grid grid-cols-2 gap-2">

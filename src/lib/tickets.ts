@@ -20,6 +20,7 @@ export type Seat = { id: string; screening_id: string; row: string; number: numb
 export type Screening = {
   id: string; event_id: string; name: string; starts_at: string | null; doors_open: string | null; doors_close: string | null;
   seating_mode: "seated" | "free"; row_priority: string | null; sort: number; capacity: number | null; hall_id?: string | null;
+  layout?: unknown; // seat plan copied from the hall (see lib/layout.ts)
 };
 
 export const guestLinkHash = (id: string, v: number) => sha256hex(linkToken("g", id, v));
